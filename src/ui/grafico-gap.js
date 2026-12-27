@@ -93,7 +93,7 @@ function desenharGraficoGap(cartao, equipamentos, tolerancia, aoAbrir) {
   for (const v of [tolerancia, -tolerancia]) {
     svg.append(
       s('line', { class: 'limite', x1: m.e, x2: L - m.d, y1: y(v), y2: y(v) }),
-      s('text', { class: 'limite-valor', x: L - m.d + 6, y: y(v) + 4 }, `${v > 0 ? '+' : ''}${num(v, 2).replace(/0$/, '')}`));
+      s('text', { class: 'limite-valor', x: L - m.d + 6, y: y(v) + 4 }, `${v > 0 ? '+' : ''}${num(v, 2)}`));
   }
 
   // Uma linha por sensor. Sem leitura, a linha é interrompida.
@@ -121,7 +121,7 @@ function desenharGraficoGap(cartao, equipamentos, tolerancia, aoAbrir) {
     legenda.append(b);
   });
   if (simulado) legenda.append(d('span', 'marca-antes', 'Tracejado: medição, antes do ajuste'));
-  legenda.append(d('span', 'marca-limite', `Tolerância de ±${num(tolerancia, 2).replace(/0$/, '')} mm`));
+  legenda.append(d('span', 'marca-limite', `Tolerância de ±${num(tolerancia, 2)} mm`));
 
   // Leitura do rolo sob o ponteiro
   const cursor = s('line', { class: 'cursor', y1: m.t, y2: A - m.b, x1: 0, x2: 0 });

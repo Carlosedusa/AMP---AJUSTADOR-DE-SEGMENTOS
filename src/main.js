@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { lerMedicao, ErroDeMedicao } = require('./core/medicao');
 const { analisar } = require('./core/analise');
-const { normalizarLimites } = require('./core/limites');
+const { normalizarLimites, limitesParaGravar, lerGravados } = require('./core/limites');
 
 const arquivoDeLimites = () => path.join(app.getPath('userData'), 'limites.json');
 
@@ -15,7 +15,7 @@ let atual = null; // { arquivo, medicao }
 
 async function carregarLimites() {
   try {
-    return normalizarLimites(JSON.parse(await fs.readFile(arquivoDeLimites(), 'utf8')));
+    return lerGravados(JSON.parse(await fs.readFile(arquivoDeLimites(), 'utf8')));
   } catch {
     return normalizarLimites(null); // primeira execução ou arquivo ilegível
   }
@@ -55,7 +55,7 @@ ipcMain.handle('abrir', async (_e, arquivo) => {
 
 ipcMain.handle('limites', async (_e, novos) => {
   limites = normalizarLimites(novos);
-  await fs.writeFile(arquivoDeLimites(), JSON.stringify(limites, null, 2));
+  await fs.writeFile(arquivoDeLimites(), JSON.stringify(limitesParaGravar(limites), null, 2));
   return resultado();
 });
 

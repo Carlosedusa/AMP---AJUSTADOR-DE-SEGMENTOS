@@ -7,7 +7,7 @@
   const lembrar = (chave) => { try { return localStorage.getItem(chave); } catch { return null; } };
   const { lerMedicao, ErroDeMedicao } = Nucleo('./medicao');
   const { analisar } = Nucleo('./analise');
-  const { normalizarLimites } = Nucleo('./limites');
+  const { normalizarLimites, limitesParaGravar, lerGravados } = Nucleo('./limites');
 
   let limites = normalizarLimites(null);
   let atual = null;
@@ -28,8 +28,7 @@
   const lerArquivo = async (f) => carregar(f.name, new TextDecoder('windows-1252').decode(await f.arrayBuffer()));
 
   try {
-    // Limites guardados até a versão 1.4.0 ('limites') trazem a diferença máxima antiga, que é descartada.
-    limites = normalizarLimites(JSON.parse(lembrar('limites-1.5')) ?? { ...JSON.parse(lembrar('limites')), diferencaMaxima: undefined });
+    limites = lerGravados(JSON.parse(lembrar('limites')));
     const p = JSON.parse(lembrar('planilha'));
     if (p) carregar(p.arquivo, p.texto);
   } catch { /* dados de uma versão antiga: começa sem planilha */ }
@@ -50,7 +49,7 @@
     abrirSolto: lerArquivo,
     definirLimites: async (novos) => {
       limites = normalizarLimites(novos);
-      guardar('limites-1.5', JSON.stringify(limites));
+      guardar('limites', JSON.stringify(limitesParaGravar(limites)));
       return resultado();
     },
     // A página não pode gravar arquivos: mostra o relatório como ele sai no PDF.

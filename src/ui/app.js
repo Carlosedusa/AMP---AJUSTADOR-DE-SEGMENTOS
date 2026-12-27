@@ -91,7 +91,7 @@ const VERIFICACOES = {
 };
 
 function motivoTexto(c, limites) {
-  if (c.motivo === 'tolerancia') return `Fora de ±${fmt(limites.toleranciaGap, 1)} mm`;
+  if (c.motivo === 'tolerancia') return `Fora de ±${fmt(limites.toleranciaGap, 2)} mm`;
   if (c.motivo === 'diferenca') return `Mais de ${fmt(limites.diferencaMaxima, 2)} mm de diferença do cilindro ${c.comparado.cilindro}${c.comparado.corrigido ? ' já corrigido' : ''}`;
   return c.erro === null ? 'Verificar em campo' : `Dentro da tolerância, erro de ${desvio(c.erro)} mm`;
 }
@@ -431,7 +431,7 @@ document.addEventListener('drop', async (e) => {
 // ---------- limites ----------
 const dlg = $('dlg-limites');
 const form = dlg.querySelector('form');
-const PADRAO = { toleranciaGap: 0.5, diferencaMaxima: 0.3, toleranciaAlinhamento: 0.5, limiteTravamento: 80 };
+const PADRAO = { toleranciaGap: 0.3, diferencaMaxima: 0.3, toleranciaAlinhamento: 0.5, limiteTravamento: 80 };
 const preencher = (limites) => {
   for (const [k, v] of Object.entries(limites)) form.elements[k].value = v.toLocaleString('pt-BR');
   $('erro-limites').textContent = '';

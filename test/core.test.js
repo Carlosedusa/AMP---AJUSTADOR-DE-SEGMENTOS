@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { lerMedicao, ErroDeMedicao } = require('../src/core/medicao');
 const { analisar } = require('../src/core/analise');
-const { normalizarLimites } = require('../src/core/limites');
+const { normalizarLimites, limitesParaGravar, lerGravados } = require('../src/core/limites');
 const { EQUIPAMENTOS, LIMITES_PADRAO } = require('../src/core/maquina');
 
 const csv = fs.readFileSync(path.join(__dirname, 'dados', 'medicao-ficticia.CSV'), 'utf8');
@@ -82,7 +82,7 @@ test('gap: cilindros usam sensor 5 e sensor 2 na entrada e na saída', () => {
 });
 
 test('gap: valor exatamente na tolerância é aceito', () => {
-  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.5, 0.5), 26: erros(0.5, 0.5) } }));
+  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.3, 0.3), 26: erros(0.3, 0.3) } }));
   quase(ajustes(s1), [0, 0, 0, 0]);
   assert.equal(s1.situacao.gap, 'ok');
 });
@@ -102,14 +102,14 @@ test('gap: diferença entre esquerdo e direito acima de 0,30 mm também corrige'
 
 test('gap: diferença exatamente no limite é aceita, e erro igual nos quatro cilindros não gera ajuste', () => {
   const [, s1, s2] = analisar(medicao({
-    erroGap: { 19: erros(0.3, 0), 26: erros(0.3, 0), 27: erros(0.45, 0.45), 34: erros(0.45, 0.45) },
+    erroGap: { 19: erros(0.3, 0), 26: erros(0.3, 0), 27: erros(0.25, 0.25), 34: erros(0.25, 0.25) },
   }));
   quase(ajustes(s1), [0, 0, 0, 0]);
   quase(ajustes(s2), [0, 0, 0, 0]);
 });
 
 test('gap: cilindro que volta ao nominal leva junto os vizinhos que ficam a mais de 0,30 mm', () => {
-  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.45, 0.6), 26: erros(0.1, 0.45) } }));
+  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.45, 0.6), 26: erros(0.1, 0.45) } }), { ...LIMITES_PADRAO, toleranciaGap: 0.5 });
   quase(ajustes(s1), [-0.6, -0.45, -0.45, 0]);
   assert.deepEqual(s1.gap.cilindros.map((c) => c.motivo), ['tolerancia', 'diferenca', 'diferenca', null]);
   assert.deepEqual(s1.gap.cilindros[2].comparado, { cilindro: 1, corrigido: true });
@@ -124,7 +124,7 @@ test('gap: sem leitura não gera ajuste e fica sinalizado', () => {
 
 test('gap: depois dos ajustes a medição de exemplo cumpre os dois limites', () => {
   for (const eq of analisar(lerMedicao(csv))) {
-    for (const c of eq.gap.cilindros) assert.ok(Math.abs(c.erro + c.ajuste) <= 0.5 + 1e-9);
+    for (const c of eq.gap.cilindros) assert.ok(Math.abs(c.erro + c.ajuste) <= 0.3 + 1e-9);
     for (const d of eq.gap.diferencas) assert.ok(d.depois === null || d.depois <= 0.3 + 1e-9);
   }
 });
@@ -142,7 +142,7 @@ test('pós-ajuste: cilindros corrigidos vão ao nominal e a correção varia em 
 
 test('pós-ajuste: a medição de exemplo cumpre a tolerância e a diferença máxima nos cilindros', () => {
   for (const { posAjuste: { gap } } of analisar(lerMedicao(csv))) {
-    for (const c of gap.cilindros) assert.ok(Math.abs(c.erro) <= 0.5 + 1e-9);
+    for (const c of gap.cilindros) assert.ok(Math.abs(c.erro) <= 0.3 + 1e-9);
     for (const d of gap.diferencas) assert.ok(d.antes <= 0.3 + 1e-9);
   }
 });
@@ -162,8 +162,15 @@ test('limite de diferença gravado por versão antiga não vale para a regra nov
   assert.equal(normalizarLimites({ diferencaEntradaSaida: 0.4 }).diferencaMaxima, 0.3);
 });
 
+test('limites gravados: só o que difere do padrão, e os de gap de versões antigas são descartados', () => {
+  assert.deepEqual(limitesParaGravar({ ...LIMITES_PADRAO, toleranciaGap: 0.4 }), { formato: 2, toleranciaGap: 0.4 });
+  assert.equal(lerGravados({ formato: 2, toleranciaGap: 0.4 }).toleranciaGap, 0.4);
+  assert.deepEqual(lerGravados({ toleranciaGap: 0.5, diferencaMaxima: 0.18, toleranciaAlinhamento: 0.5, limiteTravamento: 70 }), { ...LIMITES_PADRAO, limiteTravamento: 70 });
+  assert.deepEqual(lerGravados(null), LIMITES_PADRAO);
+});
+
 test('limites inválidos voltam ao padrão', () => {
   assert.deepEqual(normalizarLimites(null), LIMITES_PADRAO);
-  assert.equal(normalizarLimites({ toleranciaGap: -1 }).toleranciaGap, 0.5);
+  assert.equal(normalizarLimites({ toleranciaGap: -1 }).toleranciaGap, 0.3);
   assert.equal(normalizarLimites({ limiteTravamento: 60 }).limiteTravamento, 60);
 });

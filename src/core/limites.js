@@ -19,4 +19,16 @@ function normalizarLimites(entrada) {
   return saida;
 }
 
-module.exports = { normalizarLimites };
+// Grava só o que difere do padrão, para que uma mudança de regra em versão nova passe a valer.
+function limitesParaGravar(limites) {
+  const alterados = Object.entries(limites).filter(([chave, v]) => v !== LIMITES_PADRAO[chave]);
+  return { formato: 2, ...Object.fromEntries(alterados) };
+}
+
+// Até a versão 1.5.0 todos os limites eram gravados: os de gap são das regras antigas e são descartados.
+function lerGravados(gravados) {
+  if (gravados?.formato === 2) return normalizarLimites(gravados);
+  return normalizarLimites({ ...gravados, toleranciaGap: undefined, diferencaMaxima: undefined });
+}
+
+module.exports = { normalizarLimites, limitesParaGravar, lerGravados };
