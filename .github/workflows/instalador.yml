@@ -3,7 +3,7 @@ on:
   push:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # cria o rascunho da versão com o instalador
 jobs:
   instalador:
     runs-on: windows-latest
@@ -32,3 +32,15 @@ jobs:
             dist/Instalador-*.exe
             dist/tela.png
             dist/relatorio.pdf
+      - name: Guardar o instalador no rascunho da versão
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          rascunho=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || echo ausente)
+          case "$rascunho" in
+            ausente) gh release create "$tag" dist/Instalador-*.exe --draft --target "$GITHUB_SHA" --title "Ajustador de Segmentos $tag" --notes "Instalador para Windows, testado pelo workflow." ;;
+            true) gh release upload "$tag" dist/Instalador-*.exe --clobber ;;
+            *) echo "A versão $tag já foi publicada. Aumente a versão no package.json para gerar outra." ;;
+          esac

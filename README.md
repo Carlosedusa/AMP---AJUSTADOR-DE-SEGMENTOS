@@ -43,4 +43,4 @@ npm run instalador   # gera dist/Instalador-Ajustador-de-Segmentos-<versão>.exe
 
 `test/dados/medicao-ficticia.CSV` contém valores inventados. O repositório é público: não envie medições reais para ele.
 
-O GitHub Actions gera o instalador no Windows a cada envio, instala e testa o programa instalado.
+O GitHub Actions gera o instalador no Windows a cada envio, instala, testa o programa instalado e guarda o instalador em um rascunho da versão, na página Releases.
