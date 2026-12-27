@@ -21,7 +21,7 @@ function medicao(alteracoes = {}) {
   }
   return m;
 }
-const erros = (s1, s6) => [s1, 0, 0, 0, 0, s6];
+const erros = (s2, s5) => [9, s2, 9, 9, s5, 9]; // os outros sensores não entram no cálculo
 const ajustes = (eq) => eq.gap.cilindros.map((c) => c.ajuste);
 const quase = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-9, `${a} != ${b}`));
 
@@ -39,8 +39,8 @@ test('lê cabeçalho, seções e leituras ausentes', () => {
   const m = lerMedicao(csv);
   assert.equal(m.cabecalho.realizada, '3:14pm 16 July 2026');
   assert.equal(m.cabecalho.veio, 'St1');
-  assert.equal(m.erroGap.get(77)[5], -0.56);
-  assert.equal(m.gap.get(77)[5], 260.94);
+  assert.equal(m.erroGap.get(77)[4], -0.56);
+  assert.equal(m.gap.get(77)[4], 260.94);
   assert.equal(m.erroGap.get(103)[4], null);
   assert.deepEqual(m.passoEsquerdo.get(19), [0.74]);
   assert.deepEqual(m.passoDireito.get(26), [-0.63]);
@@ -52,12 +52,12 @@ test('lê cabeçalho, seções e leituras ausentes', () => {
   }
 });
 
-test('o gráfico recebe os 6 sensores dos rolos 3 a 132, com falha onde não há leitura', () => {
+test('o gráfico recebe os sensores 2 e 5 dos rolos 3 a 132, com falha onde não há leitura', () => {
   const pontos = analisar(lerMedicao(csv)).flatMap((e) => e.errosGap);
   assert.deepEqual(pontos.map((p) => p.rolo), Array.from({ length: 130 }, (_, i) => i + 3));
-  assert.ok(pontos.every((p) => p.sensores.length === 6));
-  assert.equal(pontos.find((p) => p.rolo === 77).sensores[5], -0.56);
-  assert.equal(pontos.find((p) => p.rolo === 103).sensores[4], null);
+  assert.ok(pontos.every((p) => p.leituras.map((l) => l.sensor).join() === '2,5'));
+  assert.equal(pontos.find((p) => p.rolo === 77).leituras[1].erro, -0.56);
+  assert.equal(pontos.find((p) => p.rolo === 103).leituras[1].erro, null);
 });
 
 test('CSV regravado pelo Excel em português dá o mesmo resultado', () => {
@@ -74,11 +74,11 @@ test('recusa arquivo que não é medição e medição incompleta', () => {
   assert.throws(() => lerMedicao(csv.slice(0, csv.indexOf('OUTER ROLL'))), /OUTER ROLL ROTATION/);
 });
 
-test('gap: cilindros usam sensor 6 e sensor 1 na entrada e na saída', () => {
+test('gap: cilindros usam sensor 5 e sensor 2 na entrada e na saída', () => {
   const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.7, -0.6), 26: erros(0.9, -0.8) } }));
   quase(ajustes(s1), [0.6, -0.7, 0.8, -0.9]);
   assert.deepEqual(s1.gap.cilindros.map((c) => [c.cilindro, c.rolo, c.sensor]),
-    [[1, 19, 6], [2, 19, 1], [3, 26, 6], [4, 26, 1]]);
+    [[1, 19, 5], [2, 19, 2], [3, 26, 5], [4, 26, 2]]);
 });
 
 test('gap: valor exatamente na tolerância é aceito', () => {

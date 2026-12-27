@@ -10,7 +10,7 @@ Funciona sem internet. A medição não sai do computador.
 
 ## Telas
 
-O visual e o modelo 3D da máquina seguem o projeto Controle de Desgaste dos Segmentos. O painel mostra a máquina colorida pela verificação escolhida (gap, alinhamento ou travamento) e a tabela correspondente. Na verificação de gap, um gráfico abaixo da máquina mostra o erro dos 6 sensores em cada rolo, com a tolerância; sem leitura, a linha é interrompida. Um clique em um equipamento abre a tela dele, com os quatro cilindros, o alinhamento e os rolos. Em computador sem suporte a 3D, o painel usa um desenho simples e a tela do equipamento aparece sem o modelo.
+O visual e o modelo 3D da máquina seguem o projeto Controle de Desgaste dos Segmentos. O painel mostra a máquina colorida pela verificação escolhida (gap, alinhamento ou travamento) e a tabela correspondente. Na verificação de gap, um gráfico abaixo da máquina mostra o erro dos sensores 2 e 5 em cada rolo, com a tolerância; sem leitura, a linha é interrompida. Um clique em um equipamento abre a tela dele, com os quatro cilindros, o alinhamento e os rolos. Em computador sem suporte a 3D, o painel usa um desenho simples e a tela do equipamento aparece sem o modelo.
 
 ## Regras de cálculo
 
@@ -18,10 +18,10 @@ O visual e o modelo 3D da máquina seguem o projeto Controle de Desgaste dos Seg
 
 | Cilindro | Posição | Lado | Sensor |
 |---|---|---|---|
-| 1 | Entrada | Esquerdo | 6 |
-| 2 | Entrada | Direito | 1 |
-| 3 | Saída | Esquerdo | 6 |
-| 4 | Saída | Direito | 1 |
+| 1 | Entrada | Esquerdo | 5 |
+| 2 | Entrada | Direito | 2 |
+| 3 | Saída | Esquerdo | 5 |
+| 4 | Saída | Direito | 2 |
 
 Esquerdo e direito valem para quem olha no sentido de lingotamento, a partir do molde.
 

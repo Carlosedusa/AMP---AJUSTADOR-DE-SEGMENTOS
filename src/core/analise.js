@@ -1,6 +1,6 @@
 'use strict';
 
-const { EQUIPAMENTOS, CILINDROS, LIMITES_PADRAO } = require('./maquina');
+const { EQUIPAMENTOS, CILINDROS, SENSORES_GAP, LIMITES_PADRAO } = require('./maquina');
 
 // Folga para arredondamento de ponto flutuante: um valor igual ao limite é aceito.
 const EPS = 1e-9;
@@ -12,7 +12,7 @@ const valorEm = (secao, rolo, coluna) => secao.get(rolo)?.[coluna] ?? null;
  * Erro positivo = gap maior que o nominal = o cilindro precisa fechar (ajuste negativo).
  *
  * 1. Cilindro com erro fora da tolerância volta ao gap nominal.
- * 2. Em cada lado (mesmo sensor), se a diferença entre os erros de entrada e saída que
+ * 2. Em cada lado (esquerdo e direito), se a diferença entre os erros de entrada e saída que
  *    sobram ainda passa do limite, a ponta de maior erro também volta ao nominal.
  *    A comparação usa o erro, e não o gap medido, porque o gap nominal varia de um rolo
  *    para outro (conicidade).
@@ -35,10 +35,10 @@ function analisarGap(medicao, eq, limites) {
   });
 
   const residual = (c) => (c.motivo ? 0 : c.erro);
-  const diferencas = [6, 1].map((sensor) => {
-    const [entrada, saida] = cilindros.filter((c) => c.sensor === sensor);
+  const diferencas = ['esquerdo', 'direito'].map((lado) => {
+    const [entrada, saida] = cilindros.filter((c) => c.lado === lado);
     if (entrada.erro === null || saida.erro === null) {
-      return { sensor, antes: null, depois: null, excedida: false };
+      return { lado, antes: null, depois: null, excedida: false };
     }
     const antes = Math.abs(entrada.erro - saida.erro);
     const maiorPrimeiro = [entrada, saida].sort((a, b) => Math.abs(b.erro) - Math.abs(a.erro));
@@ -48,7 +48,7 @@ function analisarGap(medicao, eq, limites) {
       }
     }
     return {
-      sensor,
+      lado,
       antes,
       depois: Math.abs(residual(entrada) - residual(saida)),
       excedida: excede(antes, limites.diferencaEntradaSaida),
@@ -98,11 +98,11 @@ function analisarTravamento(medicao, eq, limites) {
   return rolos;
 }
 
-// Erro de gap dos 6 sensores em cada par de rolos, para o gráfico; null = sem leitura.
+// Erro de gap dos sensores usados nos cilindros, em cada par de rolos, para o gráfico; null = sem leitura.
 function errosPorRolo(medicao, eq) {
   return Array.from({ length: eq.saida - eq.entrada + 1 }, (_, i) => ({
     rolo: eq.entrada + i,
-    sensores: [0, 1, 2, 3, 4, 5].map((s) => valorEm(medicao.erroGap, eq.entrada + i, s)),
+    leituras: SENSORES_GAP.map((sensor) => ({ sensor, erro: valorEm(medicao.erroGap, eq.entrada + i, sensor - 1) })),
   }));
 }
 

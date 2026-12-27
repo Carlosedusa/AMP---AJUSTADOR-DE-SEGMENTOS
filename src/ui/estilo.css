@@ -103,9 +103,8 @@ main { padding: 12px 14px; }
 .limite { stroke: var(--fora); stroke-width: 1.5; }
 .envelope { fill: rgba(250, 230, 120, .16); }
 .cursor { stroke: var(--tinta); stroke-opacity: .6; pointer-events: none; }
-.sensor path { fill: none; stroke: var(--cor); stroke-width: 1.2; stroke-linejoin: round; }
+.sensor path { fill: none; stroke: var(--cor); stroke-width: 2; stroke-linejoin: round; }
 .sensor circle { fill: var(--cor); }
-.sensor.principal path { stroke-width: 2.2; }
 .sensor.apagado { opacity: .12; }
 .legenda-sensores { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-bottom: 10px; font-size: 13px; color: var(--tinta-2); }
 .legenda-sensores button { font: inherit; color: var(--tinta); background: none; border: 0; padding: 4px 0; cursor: default; }
