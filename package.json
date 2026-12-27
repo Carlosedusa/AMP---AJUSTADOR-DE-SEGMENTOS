@@ -8,6 +8,7 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
+    "simulador": "node simulador/montar.js",
     "test": "node --test test/*.test.js",
     "instalador": "electron-builder --win nsis --x64 --publish never"
   },

@@ -44,6 +44,7 @@ Requer Node.js 22.
 npm ci
 npm start            # abre o programa
 npm test             # testes de cálculo
+npm run simulador    # monta em dist/simulador a página web com as mesmas telas e cálculos
 npm run instalador   # gera dist/Instalador-Ajustador-de-Segmentos-<versão>.exe
 ```
 
