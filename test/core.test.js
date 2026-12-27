@@ -52,6 +52,14 @@ test('lê cabeçalho, seções e leituras ausentes', () => {
   }
 });
 
+test('o gráfico recebe os 6 sensores dos rolos 3 a 132, com falha onde não há leitura', () => {
+  const pontos = analisar(lerMedicao(csv)).flatMap((e) => e.errosGap);
+  assert.deepEqual(pontos.map((p) => p.rolo), Array.from({ length: 130 }, (_, i) => i + 3));
+  assert.ok(pontos.every((p) => p.sensores.length === 6));
+  assert.equal(pontos.find((p) => p.rolo === 77).sensores[5], -0.56);
+  assert.equal(pontos.find((p) => p.rolo === 103).sensores[4], null);
+});
+
 test('CSV regravado pelo Excel em português dá o mesmo resultado', () => {
   const pt = csv.split('\r\n').map((l) => l.replace(/,/g, ';').replace(/(\d)\.(\d)/g, '$1,$2')).join('\r\n');
   assert.deepEqual(analisar(lerMedicao(pt)), analisar(lerMedicao(csv)));

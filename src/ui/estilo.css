@@ -89,6 +89,33 @@ main { padding: 12px 14px; }
 .comeco p { margin-bottom: 14px; }
 #dica { position: fixed; display: none; z-index: 9; pointer-events: none; white-space: pre; background: var(--tinta); color: var(--fundo); padding: 6px 9px; border-radius: 6px; font-size: 13px; }
 
+/* Gráfico do erro de gap */
+.area-grafico { position: relative; }
+.area-grafico svg { display: block; cursor: pointer; }
+.area-grafico text { font: 12px system-ui, "Segoe UI", sans-serif; fill: var(--tinta-2); text-anchor: middle; }
+.area-grafico .escala { text-anchor: end; }
+.area-grafico .rolo { font-size: 10px; text-anchor: end; }
+.area-grafico .faixa-nome { font-weight: 600; fill: var(--tinta); }
+.area-grafico .limite-valor { text-anchor: start; fill: var(--tinta); font-weight: 600; }
+.faixa { fill: rgba(159, 182, 207, .09); }
+.grade { stroke: rgba(159, 182, 207, .16); }
+.zero { stroke: rgba(159, 182, 207, .6); }
+.limite { stroke: var(--fora); stroke-width: 1.5; }
+.envelope { fill: rgba(250, 230, 120, .16); }
+.cursor { stroke: var(--tinta); stroke-opacity: .6; pointer-events: none; }
+.sensor path { fill: none; stroke: var(--cor); stroke-width: 1.2; stroke-linejoin: round; }
+.sensor circle { fill: var(--cor); }
+.sensor.principal path { stroke-width: 2.2; }
+.sensor.apagado { opacity: .12; }
+.legenda-sensores { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-bottom: 10px; font-size: 13px; color: var(--tinta-2); }
+.legenda-sensores button { font: inherit; color: var(--tinta); background: none; border: 0; padding: 4px 0; cursor: default; }
+.legenda-sensores button::before, .marca-limite::before, .nome-sensor::before { content: ""; display: inline-block; width: 16px; height: 3px; border-radius: 2px; margin-right: 7px; vertical-align: 4px; background: var(--cor, var(--fora)); }
+.dica-grafico { position: absolute; pointer-events: none; min-width: 190px; padding: 10px 12px; border: 1px solid #2a4368; border-radius: 8px; background: var(--cartao); box-shadow: 0 8px 24px rgba(0, 0, 0, .5); font-size: 13px; }
+.dica-grafico b { display: block; margin-bottom: 6px; white-space: nowrap; }
+.dica-grafico div { display: flex; justify-content: space-between; gap: 18px; white-space: nowrap; }
+.dica-grafico .valor { font-family: var(--mono); }
+.dica-grafico .fora .valor { color: var(--fora); font-weight: 700; }
+
 .navegacao { margin-bottom: 14px; }
 .navegacao .btn:first-child { margin-right: 12px; }
 select { font: 700 18px system-ui, "Segoe UI", sans-serif; color: var(--tinta); background: var(--cartao); border: 1px solid #2a4368; border-radius: 6px; padding: 7px 10px; }

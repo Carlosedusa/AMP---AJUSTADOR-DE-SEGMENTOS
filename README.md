@@ -10,7 +10,7 @@ Funciona sem internet. A medição não sai do computador.
 
 ## Telas
 
-O visual e o modelo 3D da máquina seguem o projeto Controle de Desgaste dos Segmentos. O painel mostra a máquina colorida pela verificação escolhida (gap, alinhamento ou travamento) e a tabela correspondente. Um clique em um equipamento abre a tela dele, com os quatro cilindros, o alinhamento e os rolos. Em computador sem suporte a 3D, o painel usa um desenho simples e a tela do equipamento aparece sem o modelo.
+O visual e o modelo 3D da máquina seguem o projeto Controle de Desgaste dos Segmentos. O painel mostra a máquina colorida pela verificação escolhida (gap, alinhamento ou travamento) e a tabela correspondente. Na verificação de gap, um gráfico abaixo da máquina mostra o erro dos 6 sensores em cada rolo, com a tolerância; sem leitura, a linha é interrompida. Um clique em um equipamento abre a tela dele, com os quatro cilindros, o alinhamento e os rolos. Em computador sem suporte a 3D, o painel usa um desenho simples e a tela do equipamento aparece sem o modelo.
 
 ## Regras de cálculo
 

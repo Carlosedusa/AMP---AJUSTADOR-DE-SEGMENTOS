@@ -26,6 +26,11 @@ const { _electron } = require('playwright-core');
   // Só o Bender e o Segmento 9 têm ajuste de gap na medição fictícia.
   assert.equal(await janela.locator('#lista tbody tr').count(), 2);
   await janela.screenshot({ path: path.resolve(saida, 'tela.png') });
+  // Gráfico dos 6 sensores, só na tela Gap.
+  assert.equal(await janela.locator('#grafico-gap .sensor').count(), 6);
+  await janela.locator('#grafico-gap svg').focus();
+  await janela.keyboard.press('ArrowRight');
+  assert.match(await janela.locator('.dica-grafico').textContent(), /^Rolo 3, Bender/);
   // Tela do equipamento, com ou sem 3D (o computador de teste pode não ter placa de vídeo).
   await segmento9.locator('.nome').click();
   assert.deepEqual(await janela.locator('.quadros').first().locator('b').allTextContents(), ['−0,56 mm', '✓ OK', '−0,52 mm', '+0,41 mm']);

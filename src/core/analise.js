@@ -98,6 +98,14 @@ function analisarTravamento(medicao, eq, limites) {
   return rolos;
 }
 
+// Erro de gap dos 6 sensores em cada par de rolos, para o gráfico; null = sem leitura.
+function errosPorRolo(medicao, eq) {
+  return Array.from({ length: eq.saida - eq.entrada + 1 }, (_, i) => ({
+    rolo: eq.entrada + i,
+    sensores: [0, 1, 2, 3, 4, 5].map((s) => valorEm(medicao.erroGap, eq.entrada + i, s)),
+  }));
+}
+
 function situacao(algumFora, algumSemLeitura) {
   if (algumFora) return 'fora';
   return algumSemLeitura ? 'sem-leitura' : 'ok';
@@ -110,6 +118,7 @@ function analisar(medicao, limites = LIMITES_PADRAO) {
     const travamento = analisarTravamento(medicao, eq, limites);
     return {
       ...eq,
+      errosGap: errosPorRolo(medicao, eq),
       gap,
       alinhamento,
       travamento,

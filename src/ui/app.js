@@ -1,6 +1,6 @@
 'use strict';
 
-/* global desenharMaquina, Maquina3D, ajustador */
+/* global desenharGraficoGap, desenharMaquina, Maquina3D, ajustador */
 
 const $ = (id) => document.getElementById(id);
 const POSICAO = { entrada: 'entrada', saida: 'saída' };
@@ -249,6 +249,12 @@ function botoesDaVista(vistas) {
 
 const tela3D = () => h('canvas', { id: 'maq', role: 'img', 'aria-label': 'Máquina de lingotamento em 3D. Os mesmos valores estão nos quadros e na tabela.' });
 
+function graficoGap() {
+  const cartao = $('grafico-gap');
+  if (cartao) desenharGraficoGap(cartao, estado.dados.equipamentos, estado.dados.limites.toleranciaGap, abrirEquipamento);
+}
+window.addEventListener('resize', graficoGap);
+
 function painel() {
   const { dados, aba } = estado;
   const eqs = dados?.equipamentos;
@@ -265,9 +271,11 @@ function painel() {
   const svg = com3D ? null : document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   $('tela').replaceChildren(
     h('section', { class: 'cartao maquina' }, botoes?.barra ?? null, legenda ?? null, comeco, com3D ? tela3D() : svg),
+    ...(eqs && aba === 'gap' ? [h('section', { class: 'cartao', id: 'grafico-gap' })] : []),
     ...(eqs ? [h('section', { class: 'cartao', id: 'lista' },
       h('h2', {}, `${VERIFICACOES[aba].nome}: ${VERIFICACOES[aba].resumo(eqs)}`), VERIFICACOES[aba].lista(eqs, dados.limites, true))] : []),
   );
+  graficoGap();
   if (com3D) return Maquina3D.mostrar(dadosDaMaquina(), { aoAbrir: (id) => eqs && abrirEquipamento(id), aoPausar: botoes.rotular });
   svg.setAttribute('viewBox', '0 0 1200 400');
   return desenharMaquina(svg, dadosDaMaquina().map((d, i) => ({
