@@ -25,7 +25,7 @@ const CILINDROS = [
 
 const LIMITES_PADRAO = {
   toleranciaGap: 0.3, // mm, ±
-  diferencaMaxima: 0.3, // mm, entre entrada e saída e entre esquerdo e direito
+  diferencaMaxima: 0.3, // mm, entre dois cilindros quaisquer do mesmo equipamento
   toleranciaAlinhamento: 0.5, // mm, ±
   limiteTravamento: 80, // %
 };
@@ -33,7 +33,7 @@ const LIMITES_PADRAO = {
 // Sensores usados no gap, em ordem crescente.
 const SENSORES_GAP = [...new Set(CILINDROS.map((c) => c.sensor))].sort((a, b) => a - b);
 
-// Cilindros comparados entre si: entrada com saída (1-3, 2-4) e esquerdo com direito (1-2, 3-4).
-const PARES_GAP = [[1, 3], [2, 4], [1, 2], [3, 4]];
+// Os quatro cilindros são comparados entre si: entrada com saída, esquerdo com direito e diagonais.
+const PARES_GAP = [[1, 3], [2, 4], [1, 2], [3, 4], [1, 4], [2, 3]];
 
 module.exports = { EQUIPAMENTOS, CILINDROS, PARES_GAP, SENSORES_GAP, LIMITES_PADRAO };

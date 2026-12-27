@@ -101,6 +101,16 @@ test('gap: diferença entre esquerdo e direito acima de 0,30 mm também corrige'
   assert.deepEqual(s1.gap.cilindros[2].comparado, { cilindro: 4, corrigido: false });
 });
 
+test('gap: diferença nas diagonais acima de 0,30 mm também corrige', () => {
+  const [, s1, s2] = analisar(medicao({
+    erroGap: { 19: erros(0, 0.2), 26: erros(-0.15, 0), 27: erros(-0.2, 0), 34: erros(0, 0.15) },
+  }));
+  quase(ajustes(s1), [-0.2, 0, 0, 0]);
+  assert.deepEqual(s1.gap.cilindros[0].comparado, { cilindro: 4, corrigido: false });
+  quase(ajustes(s2), [0, 0.2, 0, 0]);
+  assert.deepEqual(s2.gap.cilindros[1].comparado, { cilindro: 3, corrigido: false });
+});
+
 test('gap: diferença exatamente no limite é aceita, e erro igual nos quatro cilindros não gera ajuste', () => {
   const [, s1, s2] = analisar(medicao({
     erroGap: { 19: erros(0.3, 0), 26: erros(0.3, 0), 27: erros(0.25, 0.25), 34: erros(0.25, 0.25) },

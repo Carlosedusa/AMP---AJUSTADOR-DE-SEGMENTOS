@@ -113,13 +113,13 @@ const quadro = (classe, rotulo, valor, ...notas) =>
 
 function cartaoGap(e, limites) {
   const dif = (d) => `${d.cilindros.join(' e ')}: ${d.antes === null ? 'não calculada' : `${fmt(d.antes, 3)} mm`}`;
-  const [ee, dd, en, sa] = e.gap.diferencas.map(dif);
+  const [ee, dd, en, sa, d1, d2] = e.gap.diferencas.map(dif);
   return h('section', { class: 'cartao' },
     h('h2', {}, estado.pos ? 'Gap depois do ajuste (simulado)' : 'Gap'),
     h('div', { class: 'quadros' }, e.gap.cilindros.map((c) =>
       quadro(classeGap(c), `Cilindro ${c.cilindro}, ${POSICAO[c.posicao]}, lado ${c.lado}, rolo ${c.rolo}`, textoGap(c), estado.pos ? correcao(c) : motivoTexto(c, limites),
         c.erro === null ? `Sensor ${c.sensor}` : `Sensor ${c.sensor}: ${estado.pos ? 'previsto' : 'medido'} ${fmt(c.medido, 2)}, nominal ${fmt(c.medido - c.erro, 2)}`))),
-    h('p', { class: 'nota' }, `Diferença ${estado.pos ? 'prevista' : 'medida'} entre cilindros (limite de ${fmt(limites.diferencaMaxima, 2)} mm). Entrada com saída: ${ee}; ${dd}. Esquerdo com direito: ${en}; ${sa}.`),
+    h('p', { class: 'nota' }, `Diferença ${estado.pos ? 'prevista' : 'medida'} entre cilindros (limite de ${fmt(limites.diferencaMaxima, 2)} mm). Entrada com saída: ${ee}; ${dd}. Esquerdo com direito: ${en}; ${sa}. Diagonais: ${d1}; ${d2}.`),
     estado.pos ? h('p', { class: 'nota' }, NOTA_SIMULACAO) : null);
 }
 
@@ -400,7 +400,7 @@ function montarRelatorio() {
   $('relatorio').replaceChildren(
     h('div', { class: 'topo' }, h('img', { src: 'logo.png', alt: 'ArcelorMittal' }), h('h1', {}, 'Ajuste de segmentos')),
     h('p', {}, descricaoDaMedicao(), cabecalho.comentarios ? `. Comentário: ${cabecalho.comentarios}` : ''),
-    secao('gap', `Tolerância de ±${fmt(limites.toleranciaGap, 2)} mm e diferença máxima de ${fmt(limites.diferencaMaxima, 2)} mm entre entrada e saída e entre os lados esquerdo e direito. Cilindros 1 e 3, lado esquerdo, usam o sensor 2; cilindros 2 e 4, lado direito, usam o sensor 5.`),
+    secao('gap', `Tolerância de ±${fmt(limites.toleranciaGap, 2)} mm e diferença máxima de ${fmt(limites.diferencaMaxima, 2)} mm entre os quatro cilindros do mesmo equipamento. Cilindros 1 e 3, lado esquerdo, usam o sensor 2; cilindros 2 e 4, lado direito, usam o sensor 5.`),
     secao('alinhamento', `Erro de passo em mm, com tolerância de ±${fmt(limites.toleranciaAlinhamento, 2)} mm. Valor positivo indica rolo baixo; negativo, rolo alto.`),
     secao('travamento', `Verificar em campo os rolos acima de ${fmt(limites.limiteTravamento, 0)}%.`),
   );

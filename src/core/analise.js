@@ -12,8 +12,8 @@ const valorEm = (secao, rolo, coluna) => secao.get(rolo)?.[coluna] ?? null;
  * Erro positivo = gap maior que o nominal = o cilindro precisa fechar (ajuste negativo).
  *
  * 1. Cilindro com erro fora da tolerância volta ao gap nominal.
- * 2. Entre entrada e saída do mesmo lado, e entre os lados esquerdo e direito da mesma ponta,
- *    os erros que sobram não podem diferir mais que o limite. Enquanto algum par passar do
+ * 2. Entre dois cilindros quaisquer do mesmo equipamento, os erros que sobram não podem
+ *    diferir mais que o limite. Enquanto algum par passar do
  *    limite, volta ao nominal o cilindro de maior erro entre os pares que passam.
  *    A comparação usa o erro, e não o gap medido, porque o gap nominal varia de um rolo
  *    para outro (conicidade).
