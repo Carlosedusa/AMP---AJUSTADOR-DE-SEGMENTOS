@@ -67,7 +67,7 @@ function lerMedicao(texto) {
 
   if (ausentes.length === Object.keys(SECOES).length) {
     throw new ErroDeMedicao(
-      'Este arquivo não é uma medição do Roll Gap Checker. Abra o CSV exportado pelo software do SCM.',
+      'Este arquivo não é uma medição do Roll Gap Checker. Carregue a planilha CSV exportada pelo software do SCM.',
     );
   }
   if (ausentes.length > 0) {

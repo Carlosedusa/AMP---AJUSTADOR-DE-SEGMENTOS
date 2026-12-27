@@ -18,6 +18,7 @@ const { _electron } = require('playwright-core');
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [origem] });
     dialog.showSaveDialog = async () => ({ canceled: false, filePath: destino });
   }, [csv, pdf]);
+  assert.equal(await janela.textContent('#btn-abrir'), 'Carregar planilha');
   await janela.click('#btn-abrir');
   const segmento9 = janela.locator('#lista tbody tr').filter({ hasText: 'Segmento 9' });
   await segmento9.waitFor();

@@ -46,8 +46,8 @@ ipcMain.handle('estado', () => resultado());
 ipcMain.handle('abrir', async (_e, arquivo) => {
   if (typeof arquivo === 'string' && arquivo) return abrirArquivo(arquivo);
   const r = await dialog.showOpenDialog(janela, {
-    title: 'Abrir medição',
-    filters: [{ name: 'Medição do Roll Gap Checker', extensions: ['csv'] }],
+    title: 'Carregar planilha',
+    filters: [{ name: 'Planilha CSV do Roll Gap Checker', extensions: ['csv'] }],
     properties: ['openFile'],
   });
   return r.canceled ? null : abrirArquivo(r.filePaths[0]);

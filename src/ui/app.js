@@ -257,9 +257,9 @@ function painel() {
     h('span', { class: 'ok' }, 'Normal'),
     eqs.some((e) => e.situacao[aba] === 'sem-leitura') ? h('span', { class: 'vazio' }, 'Com posição sem leitura') : null);
   const comeco = eqs ? null : h('div', { class: 'comeco' },
-    h('h2', {}, 'Nenhuma medição aberta'),
-    h('p', {}, 'Escolha o arquivo CSV exportado pelo software do Roll Gap Checker ou arraste-o para esta janela.'),
-    h('button', { class: 'btn primario', onclick: abrir }, 'Abrir medição'));
+    h('h2', {}, 'Nenhuma planilha carregada'),
+    h('p', {}, 'Escolha a planilha CSV exportada pelo software do Roll Gap Checker ou arraste-a para esta janela.'),
+    h('button', { class: 'btn primario', onclick: abrir }, 'Carregar planilha'));
   const com3D = Maquina3D.disponivel();
   const botoes = com3D ? botoesDaVista({ inicial: 'Vista 3D', lateral: 'Lateral' }) : null;
   const svg = com3D ? null : document.createElementNS('http://www.w3.org/2000/svg', 'svg');
