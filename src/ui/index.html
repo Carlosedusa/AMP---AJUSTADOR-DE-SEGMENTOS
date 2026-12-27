@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'">
+<title>Ajustador de Segmentos</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="titulo">
+      <h1>Ajustador de Segmentos</h1>
+      <p id="medicao">Nenhuma medição aberta</p>
+    </div>
+    <button id="btn-limites">Limites</button>
+    <button id="btn-pdf" disabled>Salvar relatório</button>
+    <button id="btn-abrir" class="principal">Abrir medição</button>
+  </header>
+  <p id="aviso" role="status" hidden></p>
+  <nav id="abas" role="tablist" aria-label="Verificações"></nav>
+  <main>
+    <section id="palco" aria-label="Máquina de lingotamento">
+      <svg id="maquina" viewBox="0 0 1200 400" role="group" aria-label="Bender e segmentos"></svg>
+      <div id="detalhe"></div>
+    </section>
+    <section id="lista"></section>
+  </main>
+</div>
+<div id="relatorio"></div>
+<dialog id="dlg-limites">
+  <form method="dialog">
+    <h2>Limites</h2>
+    <label>Tolerância do gap <span><input name="toleranciaGap" inputmode="decimal" required> mm (±)</span></label>
+    <label>Diferença entre entrada e saída <span><input name="diferencaEntradaSaida" inputmode="decimal" required> mm</span></label>
+    <label>Tolerância do alinhamento <span><input name="toleranciaAlinhamento" inputmode="decimal" required> mm (±)</span></label>
+    <label>Travamento de rolo acima de <span><input name="limiteTravamento" inputmode="decimal" required> %</span></label>
+    <p id="erro-limites" role="alert"></p>
+    <div class="acoes">
+      <button type="button" id="limites-padrao">Usar valores padrão</button>
+      <button type="button" id="limites-cancelar">Cancelar</button>
+      <button type="submit" class="principal">Salvar limites</button>
+    </div>
+  </form>
+</dialog>
+<script src="maquina-svg.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

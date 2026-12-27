@@ -1,0 +1,32 @@
+'use strict';
+// Teste do programa instalado: node test/instalado.js <caminho do executável> [pasta de saída]
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { _electron } = require('playwright-core');
+
+(async () => {
+  const [executavel, saida = '.'] = process.argv.slice(2);
+  const pdf = path.resolve(saida, 'relatorio.pdf');
+  const csv = path.join(__dirname, 'dados', 'medicao-ficticia.CSV');
+  const app = await _electron.launch({ executablePath: executavel });
+  const janela = await app.firstWindow();
+  const erros = [];
+  janela.on('pageerror', (e) => erros.push(e.message));
+  // Os diálogos do Windows não são automatizáveis; responde por eles.
+  await app.evaluate(({ dialog }, [origem, destino]) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [origem] });
+    dialog.showSaveDialog = async () => ({ canceled: false, filePath: destino });
+  }, [csv, pdf]);
+  await janela.click('#btn-abrir');
+  const segmento9 = janela.locator('#lista tbody tr').nth(9);
+  await segmento9.waitFor();
+  assert.match(await segmento9.textContent(), /Segmento 9Abrir 0,56 mm.*Manter.*Abrir 0,52 mm.*Fechar 0,41 mm/);
+  await janela.screenshot({ path: path.resolve(saida, 'tela.png') });
+  await janela.click('#btn-pdf');
+  await janela.locator('#aviso').getByText('Relatório salvo').waitFor();
+  assert.ok(fs.statSync(pdf).size > 10000);
+  assert.deepEqual(erros, []);
+  await app.close();
+  console.log('Programa instalado: abertura da medição, cálculo e relatório conferidos.');
+})().catch((e) => { console.error(e); process.exit(1); });

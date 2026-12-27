@@ -1,0 +1,123 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { lerMedicao, ErroDeMedicao } = require('../src/core/medicao');
+const { analisar } = require('../src/core/analise');
+const { normalizarLimites } = require('../src/core/limites');
+const { EQUIPAMENTOS, LIMITES_PADRAO } = require('../src/core/maquina');
+
+const csv = fs.readFileSync(path.join(__dirname, 'dados', 'medicao-ficticia.CSV'), 'utf8');
+
+// Medição sintética: tudo zerado, com os valores indicados por seção/rolo.
+function medicao(alteracoes = {}) {
+  const colunas = { gap: 6, erroGap: 6, passoEsquerdo: 1, passoDireito: 1, rotacaoExterna: 3, rotacaoInterna: 3 };
+  const m = {};
+  for (const [secao, n] of Object.entries(colunas)) {
+    m[secao] = new Map();
+    for (let r = 3; r <= 132; r++) m[secao].set(r, Array(n).fill(0));
+    for (const [r, v] of Object.entries(alteracoes[secao] ?? {})) m[secao].set(Number(r), v);
+  }
+  return m;
+}
+const erros = (s1, s6) => [s1, 0, 0, 0, 0, s6];
+const ajustes = (eq) => eq.gap.cilindros.map((c) => c.ajuste);
+const quase = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-9, `${a} != ${b}`));
+
+test('os equipamentos cobrem os rolos 3 a 132 sem falha nem sobreposição', () => {
+  assert.equal(EQUIPAMENTOS.length, 17);
+  let proximo = 3;
+  for (const e of EQUIPAMENTOS) {
+    assert.equal(e.entrada, proximo);
+    proximo = e.saida + 1;
+  }
+  assert.equal(proximo, 133);
+});
+
+test('lê cabeçalho, seções e leituras ausentes', () => {
+  const m = lerMedicao(csv);
+  assert.equal(m.cabecalho.realizada, '3:14pm 16 July 2026');
+  assert.equal(m.cabecalho.veio, 'St1');
+  assert.equal(m.erroGap.get(77)[5], -0.56);
+  assert.equal(m.gap.get(77)[5], 260.94);
+  assert.equal(m.erroGap.get(103)[4], null);
+  assert.deepEqual(m.passoEsquerdo.get(19), [0.74]);
+  assert.deepEqual(m.passoDireito.get(26), [-0.63]);
+  assert.deepEqual(m.passoEsquerdo.get(132), [null]);
+  assert.equal(m.rotacaoExterna.get(49)[1], 85);
+  assert.equal(m.rotacaoInterna.get(61)[2], 92);
+  for (const s of ['gap', 'erroGap', 'passoEsquerdo', 'passoDireito', 'rotacaoExterna', 'rotacaoInterna']) {
+    assert.equal(m[s].size, 132, s);
+  }
+});
+
+test('CSV regravado pelo Excel em português dá o mesmo resultado', () => {
+  const pt = csv.split('\r\n').map((l) => l.replace(/,/g, ';').replace(/(\d)\.(\d)/g, '$1,$2')).join('\r\n');
+  assert.deepEqual(analisar(lerMedicao(pt)), analisar(lerMedicao(csv)));
+});
+
+test('linhas extras no cabeçalho não deslocam a leitura', () => {
+  assert.deepEqual(analisar(lerMedicao('Nota,x\r\nOutra,y\r\n' + csv)), analisar(lerMedicao(csv)));
+});
+
+test('recusa arquivo que não é medição e medição incompleta', () => {
+  assert.throws(() => lerMedicao('a,b\n1,2'), ErroDeMedicao);
+  assert.throws(() => lerMedicao(csv.slice(0, csv.indexOf('OUTER ROLL'))), /OUTER ROLL ROTATION/);
+});
+
+test('gap: cilindros usam sensor 6 e sensor 1 na entrada e na saída', () => {
+  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.7, -0.6), 26: erros(0.9, -0.8) } }));
+  quase(ajustes(s1), [0.6, -0.7, 0.8, -0.9]);
+  assert.deepEqual(s1.gap.cilindros.map((c) => [c.cilindro, c.rolo, c.sensor]),
+    [[1, 19, 6], [2, 19, 1], [3, 26, 6], [4, 26, 1]]);
+});
+
+test('gap: valor exatamente na tolerância é aceito', () => {
+  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.5, -0.5), 26: erros(0.5, -0.5) } }));
+  quase(ajustes(s1), [0, 0, 0, 0]);
+  assert.equal(s1.situacao.gap, 'ok');
+});
+
+test('gap: diferença entre entrada e saída acima de 0,4 mm corrige a ponta de maior erro', () => {
+  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.3, 0), 26: erros(-0.2, 0) } }));
+  quase(ajustes(s1), [0, -0.3, 0, 0]);
+  assert.equal(s1.gap.cilindros[1].motivo, 'diferenca');
+});
+
+test('gap: corrige as duas pontas quando a que sobra ainda passa de 0,4 mm', () => {
+  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0, 0.9), 26: erros(0, 0.45) } }));
+  quase(ajustes(s1), [-0.9, 0, -0.45, 0]);
+  assert.deepEqual(s1.gap.cilindros.map((c) => c.motivo), ['tolerancia', null, 'diferenca', null]);
+});
+
+test('gap: sem leitura não gera ajuste e fica sinalizado', () => {
+  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0, null) } }));
+  assert.equal(s1.gap.cilindros[0].ajuste, null);
+  assert.equal(s1.gap.diferencas[0].antes, null);
+  assert.equal(s1.situacao.gap, 'sem-leitura');
+});
+
+test('gap: depois dos ajustes a medição de exemplo cumpre os dois limites', () => {
+  for (const eq of analisar(lerMedicao(csv))) {
+    for (const c of eq.gap.cilindros) assert.ok(Math.abs(c.erro + c.ajuste) <= 0.5 + 1e-9);
+    for (const d of eq.gap.diferencas) assert.ok(d.depois <= 0.4 + 1e-9);
+  }
+});
+
+test('alinhamento: aponta lado e posição, só na entrada e na saída', () => {
+  const [, s1] = analisar(medicao({ passoEsquerdo: { 19: [0.51], 22: [3] }, passoDireito: { 26: [-0.7] } }));
+  assert.deepEqual(s1.alinhamento.filter((p) => p.fora).map((p) => [p.posicao, p.lado, p.rolo]),
+    [['entrada', 'esquerdo', 19], ['saida', 'direito', 26]]);
+});
+
+test('travamento: indica rolo superior ou inferior só acima de 80 %', () => {
+  const [, s1] = analisar(medicao({ rotacaoInterna: { 20: [0, 80, 0] }, rotacaoExterna: { 21: [0, null, 80.1] } }));
+  assert.deepEqual(s1.travamento.filter((r) => r.verificar).map((r) => [r.rolo, r.posicao]), [[21, 'inferior']]);
+});
+
+test('limites inválidos voltam ao padrão', () => {
+  assert.deepEqual(normalizarLimites(null), LIMITES_PADRAO);
+  assert.equal(normalizarLimites({ toleranciaGap: -1 }).toleranciaGap, 0.5);
+  assert.equal(normalizarLimites({ limiteTravamento: 60 }).limiteTravamento, 60);
+});

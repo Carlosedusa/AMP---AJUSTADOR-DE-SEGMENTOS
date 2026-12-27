@@ -1,2 +1,46 @@
-# AMP---AJUSTADOR-DE-SEGMENTOS
-AMP - AJUSTADOR DE SEGMENTOS
+# AMP - Ajustador de Segmentos
+
+Programa para Windows que lê a medição do Roll Gap Checker (CSV do software Sarclad SCM) e indica, para o Bender e os 16 segmentos da máquina de lingotamento contínuo:
+
+- o ajuste de gap de cada cilindro hidráulico;
+- os pontos de alinhamento fora da tolerância na entrada e na saída;
+- os rolos a verificar em campo por travamento.
+
+Funciona sem internet. A medição não sai do computador.
+
+## Regras de cálculo
+
+**Gap** (seção `GAP ERROR`, linhas 149 a 282)
+
+| Cilindro | Posição | Sensor |
+|---|---|---|
+| 1 | Entrada | 6 |
+| 2 | Entrada | 1 |
+| 3 | Saída | 6 |
+| 4 | Saída | 1 |
+
+1. Erro fora de ±0,5 mm: o cilindro volta ao gap nominal. Erro positivo pede para fechar; negativo, para abrir.
+2. Em cada lado, os erros de entrada e saída não podem diferir mais de 0,4 mm depois do passo 1. Se diferirem, a ponta de maior erro também volta ao nominal; se ainda não bastar, a outra também.
+
+A diferença é calculada com o erro, e não com o gap medido, porque o gap nominal muda ao longo da máquina (conicidade).
+
+**Alinhamento** (seções `LEFT` e `RIGHT STEP ERRORS`, a partir da linha 689): erro de passo dentro de ±0,5 mm, nos lados esquerdo e direito. Positivo indica rolo baixo; negativo, rolo alto. Os rolos 3 e 132 não têm esse valor na medição, porque o erro de passo depende dos dois rolos vizinhos.
+
+**Travamento** (seções `OUTER` e `INNER ROLL ROTATION RESULTS`, linhas 959 a 1227): verificar em campo o rolo com qualquer sensor acima de 80%. 0% é rolo livre e 100% é rolo travado. `OUTER` corresponde ao rolo inferior e `INNER` ao superior.
+
+Os limites podem ser alterados no botão **Limites**. `NO_LOG` aparece como "Sem leitura" e não gera ajuste. As seções são localizadas pelo título, e não pelo número da linha.
+
+## Desenvolvimento
+
+Requer Node.js 22.
+
+```
+npm ci
+npm start            # abre o programa
+npm test             # testes de cálculo
+npm run instalador   # gera dist/Instalador-Ajustador-de-Segmentos-<versão>.exe
+```
+
+`test/dados/medicao-ficticia.CSV` contém valores inventados. O repositório é público: não envie medições reais para ele.
+
+O GitHub Actions gera o instalador no Windows a cada envio, instala e testa o programa instalado.

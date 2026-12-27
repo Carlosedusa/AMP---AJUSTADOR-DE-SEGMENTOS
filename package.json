@@ -1,0 +1,46 @@
+{
+  "name": "ajustador-de-segmentos",
+  "productName": "Ajustador de Segmentos",
+  "version": "1.0.0",
+  "description": "Ajuste de gap, alinhamento e travamento de rolos da máquina de lingotamento contínuo",
+  "author": "Cruz Engenharia e Projetos Ltda.",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "instalador": "electron-builder --win nsis --x64 --publish never"
+  },
+  "build": {
+    "appId": "br.eng.cruz.ajustadordesegmentos",
+    "files": [
+      "src/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "electronLanguages": [
+      "pt-BR",
+      "en-US"
+    ],
+    "win": {
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "language": "1046",
+      "installerLanguages": [
+        "pt_BR"
+      ],
+      "shortcutName": "Ajustador de Segmentos",
+      "artifactName": "Instalador-Ajustador-de-Segmentos-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1"
+  }
+}

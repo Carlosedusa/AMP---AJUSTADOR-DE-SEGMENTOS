@@ -1,0 +1,124 @@
+'use strict';
+
+const { EQUIPAMENTOS, CILINDROS, LIMITES_PADRAO } = require('./maquina');
+
+// Folga para arredondamento de ponto flutuante: um valor igual ao limite é aceito.
+const EPS = 1e-9;
+const excede = (valor, limite) => Math.abs(valor) > limite + EPS;
+const valorEm = (secao, rolo, coluna) => secao.get(rolo)?.[coluna] ?? null;
+
+/**
+ * Ajuste de gap de um equipamento.
+ * Erro positivo = gap maior que o nominal = o cilindro precisa fechar (ajuste negativo).
+ *
+ * 1. Cilindro com erro fora da tolerância volta ao gap nominal.
+ * 2. Em cada lado (mesmo sensor), se a diferença entre os erros de entrada e saída que
+ *    sobram ainda passa do limite, a ponta de maior erro também volta ao nominal.
+ *    A comparação usa o erro, e não o gap medido, porque o gap nominal varia de um rolo
+ *    para outro (conicidade).
+ */
+function analisarGap(medicao, eq, limites) {
+  const cilindros = CILINDROS.map(({ cilindro, posicao, sensor }) => {
+    const rolo = eq[posicao];
+    const erro = valorEm(medicao.erroGap, rolo, sensor - 1);
+    const corrigir = erro !== null && excede(erro, limites.toleranciaGap);
+    return {
+      cilindro,
+      posicao,
+      sensor,
+      rolo,
+      medido: valorEm(medicao.gap, rolo, sensor - 1),
+      erro,
+      motivo: corrigir ? 'tolerancia' : null,
+    };
+  });
+
+  const residual = (c) => (c.motivo ? 0 : c.erro);
+  const diferencas = [6, 1].map((sensor) => {
+    const [entrada, saida] = cilindros.filter((c) => c.sensor === sensor);
+    if (entrada.erro === null || saida.erro === null) {
+      return { sensor, antes: null, depois: null, excedida: false };
+    }
+    const antes = Math.abs(entrada.erro - saida.erro);
+    const maiorPrimeiro = [entrada, saida].sort((a, b) => Math.abs(b.erro) - Math.abs(a.erro));
+    for (const c of maiorPrimeiro) {
+      if (!c.motivo && excede(residual(entrada) - residual(saida), limites.diferencaEntradaSaida)) {
+        c.motivo = 'diferenca';
+      }
+    }
+    return {
+      sensor,
+      antes,
+      depois: Math.abs(residual(entrada) - residual(saida)),
+      excedida: excede(antes, limites.diferencaEntradaSaida),
+    };
+  });
+
+  for (const c of cilindros) {
+    c.ajuste = c.erro === null ? null : c.motivo ? -c.erro : 0;
+  }
+  return { cilindros, diferencas };
+}
+
+// Erro de passo positivo = rolo baixo; negativo = rolo alto (manual do SCM, tela de alinhamento).
+function analisarAlinhamento(medicao, eq, limites) {
+  const pontos = [];
+  for (const posicao of ['entrada', 'saida']) {
+    for (const [lado, secao] of [['esquerdo', 'passoEsquerdo'], ['direito', 'passoDireito']]) {
+      const erro = valorEm(medicao[secao], eq[posicao], 0);
+      pontos.push({
+        posicao,
+        lado,
+        rolo: eq[posicao],
+        erro,
+        fora: erro !== null && excede(erro, limites.toleranciaAlinhamento),
+      });
+    }
+  }
+  return pontos;
+}
+
+// 0 % = rolo girando livre; 100 % = rolo travado. Vale a maior leitura dos 3 sensores.
+function analisarTravamento(medicao, eq, limites) {
+  const rolos = [];
+  for (let rolo = eq.entrada; rolo <= eq.saida; rolo++) {
+    // Face externa (lado fixo) = rolo inferior; face interna (lado solto) = rolo superior.
+    for (const [posicao, secao] of [['superior', 'rotacaoInterna'], ['inferior', 'rotacaoExterna']]) {
+      const lidos = (medicao[secao].get(rolo) ?? []).filter((v) => v !== null);
+      const maximo = lidos.length ? Math.max(...lidos) : null;
+      rolos.push({
+        rolo,
+        posicao,
+        maximo,
+        verificar: maximo !== null && maximo > limites.limiteTravamento + EPS,
+      });
+    }
+  }
+  return rolos;
+}
+
+function situacao(algumFora, algumSemLeitura) {
+  if (algumFora) return 'fora';
+  return algumSemLeitura ? 'sem-leitura' : 'ok';
+}
+
+function analisar(medicao, limites = LIMITES_PADRAO) {
+  return EQUIPAMENTOS.map((eq) => {
+    const gap = analisarGap(medicao, eq, limites);
+    const alinhamento = analisarAlinhamento(medicao, eq, limites);
+    const travamento = analisarTravamento(medicao, eq, limites);
+    return {
+      ...eq,
+      gap,
+      alinhamento,
+      travamento,
+      situacao: {
+        gap: situacao(gap.cilindros.some((c) => c.motivo), gap.cilindros.some((c) => c.erro === null)),
+        alinhamento: situacao(alinhamento.some((p) => p.fora), alinhamento.some((p) => p.erro === null)),
+        travamento: situacao(travamento.some((r) => r.verificar), travamento.some((r) => r.maximo === null)),
+      },
+    };
+  });
+}
+
+module.exports = { analisar };
