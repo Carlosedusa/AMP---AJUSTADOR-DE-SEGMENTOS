@@ -12,14 +12,16 @@ const estado = { dados: null, aba: 'gap', selecionado: 0 };
 const fmt = (v, casas) =>
   v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
 const semLeitura = 'Sem leitura';
-const desvio = (v) => (v === null ? semLeitura : `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v), 3)}`);
+function desvio(v, casas = 3) {
+  if (v === null) return semLeitura;
+  const n = fmt(Math.abs(v), casas);
+  const zero = !/[1-9]/.test(n);
+  return `${zero ? '' : v > 0 ? '+' : '−'}${n}`;
+}
 const pct = (v) => (v === null ? '–' : `${fmt(v, 0)}%`);
 
-function textoAjuste(c) {
-  if (c.ajuste === null) return semLeitura;
-  if (!c.motivo) return 'Manter';
-  return `${c.ajuste < 0 ? 'Fechar' : 'Abrir'} ${fmt(Math.abs(c.ajuste), 2)} mm`;
-}
+const erroGap = (c) => (c.erro === null ? semLeitura : `${desvio(c.erro, 2)} mm`);
+const LEGENDA_GAP = 'Erro de gap medido em cada cilindro: positivo é gap acima do nominal, negativo é abaixo. Em vermelho, os cilindros a corrigir.';
 
 const contar = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
@@ -100,11 +102,11 @@ function detalheGap(e, limites) {
   const celula = (c) =>
     h('div', { class: `ponto ${c.motivo ? 'fora' : c.erro === null ? 'sem-leitura' : 'ok'}` },
       h('span', { class: 'local' }, `Cilindro ${c.cilindro}`),
-      h('strong', {}, textoAjuste(c)),
+      h('strong', {}, erroGap(c)),
       h('span', {}, motivoTexto(c, limites)),
       h('span', { class: 'leitura' },
         `Sensor ${c.sensor}: `,
-        c.erro === null ? semLeitura.toLowerCase() : `medido ${fmt(c.medido, 2)}, erro ${desvio(c.erro)}`));
+        c.erro === null ? semLeitura.toLowerCase() : `gap medido ${fmt(c.medido, 2)}, nominal ${fmt(c.medido - c.erro, 2)}`));
   const dif = (d) =>
     h('div', { class: `ligacao${d.excedida ? ' excedida' : ''}` },
       d.antes === null
@@ -177,7 +179,7 @@ function listaGap(eqs, limites, comSelecao) {
     eqs.map((e) => linhaDaLista(e, [
       e.gap.cilindros.map((c) =>
         h('td', { class: c.motivo ? 'fora' : c.erro === null ? 'sem-leitura' : '' },
-          h('b', {}, textoAjuste(c)), c.erro === null ? null : h('small', {}, `erro ${desvio(c.erro)}`))),
+          h('b', {}, erroGap(c)))),
       e.gap.diferencas.map((d) =>
         h('td', { class: d.excedida ? 'fora' : '' }, d.antes === null ? '–' : fmt(d.antes, 3))),
     ], comSelecao)));
@@ -256,7 +258,9 @@ function desenhar() {
         h('p', {}, 'Escolha o arquivo CSV exportado pelo software do SCM ou arraste-o para esta janela. O programa mostra os ajustes de gap, o alinhamento e os rolos com travamento.'),
         h('button', { class: 'principal', onclick: abrir }, 'Abrir medição'),
       ]));
-  $('lista').replaceChildren(...(eqs ? [v.lista(eqs, dados.limites, true)] : []));
+  $('lista').replaceChildren(...(eqs
+    ? [aba === 'gap' ? h('p', { class: 'legenda' }, LEGENDA_GAP) : null, v.lista(eqs, dados.limites, true)].filter(Boolean)
+    : []));
 }
 
 function selecionar(id) {
@@ -298,7 +302,7 @@ function montarRelatorio() {
   $('relatorio').replaceChildren(
     h('h1', {}, 'Ajuste de segmentos'),
     h('p', {}, descricaoDaMedicao(), cabecalho.comentarios ? `. Comentário: ${cabecalho.comentarios}` : ''),
-    secao('gap', `Tolerância de ±${fmt(limites.toleranciaGap, 2)} mm e diferença máxima de ${fmt(limites.diferencaEntradaSaida, 2)} mm entre entrada e saída. Cilindros 1 e 3 usam o sensor 6; cilindros 2 e 4 usam o sensor 1. O ajuste leva o ponto ao gap nominal.`),
+    secao('gap', `${LEGENDA_GAP} Tolerância de ±${fmt(limites.toleranciaGap, 2)} mm e diferença máxima de ${fmt(limites.diferencaEntradaSaida, 2)} mm entre entrada e saída. Cilindros 1 e 3 usam o sensor 6; cilindros 2 e 4 usam o sensor 1.`),
     secao('alinhamento', `Erro de passo em mm, com tolerância de ±${fmt(limites.toleranciaAlinhamento, 2)} mm. Valor positivo indica rolo baixo; negativo, rolo alto.`),
     secao('travamento', `Verificar em campo os rolos acima de ${fmt(limites.limiteTravamento, 0)}%.`),
   );

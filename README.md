@@ -19,7 +19,7 @@ Funciona sem internet. A medição não sai do computador.
 | 3 | Saída | 6 |
 | 4 | Saída | 1 |
 
-1. Erro fora de ±0,5 mm: o cilindro volta ao gap nominal. Erro positivo pede para fechar; negativo, para abrir.
+1. Erro fora de ±0,5 mm: o cilindro volta ao gap nominal. A tela e o relatório mostram o erro medido com sinal: positivo é gap acima do nominal; negativo, abaixo. Em vermelho, os cilindros a corrigir.
 2. Em cada lado, os erros de entrada e saída não podem diferir mais de 0,4 mm depois do passo 1. Se diferirem, a ponta de maior erro também volta ao nominal; se ainda não bastar, a outra também.
 
 A diferença é calculada com o erro, e não com o gap medido, porque o gap nominal muda ao longo da máquina (conicidade).

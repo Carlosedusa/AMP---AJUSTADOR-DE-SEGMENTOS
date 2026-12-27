@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, dialog, ipcMain, Menu } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, session } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { lerMedicao, ErroDeMedicao } = require('./core/medicao');
@@ -80,6 +80,7 @@ ipcMain.handle('salvarPdf', async () => {
 app.whenReady().then(async () => {
   limites = await carregarLimites();
   Menu.setApplicationMenu(null);
+  session.defaultSession.setSpellCheckerEnabled(false); // evita baixar dicionários: o programa não usa a rede
   janela = new BrowserWindow({
     width: 1280,
     height: 860,
