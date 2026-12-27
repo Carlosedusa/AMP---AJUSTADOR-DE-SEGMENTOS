@@ -8,7 +8,8 @@ const Maquina3D=(()=>{
 // montado peça por peça a partir das imagens e desenhos do fabricante; a cor da pintura mostra a condição.
 const CSS_COR={fora:"#ff4d5e",ok:"#22c55e",vazio:"#9fb6cf"};
 const PINTURA={ok:[0x137a3a,0x0d5a2a],fora:[0x9e1b27,0x76131c],vazio:[0x66809c,0x4a5f76]};
-const VISTAS={inicial:[-28,33],equip:[-52,27],lateral:[0,0],frontal:[-90,0],superior:[-20,55]};
+// O equipamento isolado é visto da entrada para a saída: o lado esquerdo no sentido de lingotamento fica à esquerda da tela.
+const VISTAS={inicial:[-28,33],equip:[62,32],lateral:[0,0],frontal:[90,0],superior:[75,62]};
 const G={LB:150,R:330,W:58};
 G.L=G.R*Math.PI/2/6;
 const FIM=G.LB+16*G.L+25,PLACA=150,SAI=PLACA+45,VEL=32,CICLO=PLACA/VEL; // unidades do desenho e segundos
@@ -294,10 +295,10 @@ function monta(){
       const b=p.geo.boundingBox;for(const x of[b.min.x,b.max.x])for(const y of[b.min.y,b.max.y])for(const z of[b.min.z,b.max.z]){const v=V(x,y,z).applyMatrix4(matriz[k]);caixa.push(v)}
     }
     if(it.molde==="s"){ // placa na face da estrutura superior
-      const X=-(G.L/2-3.5-5.8),g=new THREE.BufferGeometry(); // o assento espelha o molde: por isso o u vem invertido
-      g.setAttribute("position",new THREE.Float32BufferAttribute([X,34,-23, X,34,23, X,58,23, X,34,-23, X,58,23, X,58,-23],3));
+      for(const f of[-1,1]){const X=f*(G.L/2-3.5-5.8),g=new THREE.BufferGeometry(); // o assento espelha o molde: por isso o u vem invertido
+      g.setAttribute("position",new THREE.Float32BufferAttribute([X,34,f*23, X,34,-f*23, X,58,-f*23, X,34,f*23, X,58,-f*23, X,58,f*23],3));
       g.setAttribute("uv",new THREE.Float32BufferAttribute([1,0, 0,0, 0,1, 1,0, 0,1, 1,1],2));
-      const m=new THREE.Mesh(g,placaSeg(it.i));m.matrix.copy(matriz[k]);m.matrixAutoUpdate=false;m.userData={proprio:true,info:tip(it)};cena.add(m);alvos.push(m);
+      const m=new THREE.Mesh(g,placaSeg(it.i));m.matrix.copy(matriz[k]);m.matrixAutoUpdate=false;m.userData={proprio:true,info:tip(it)};cena.add(m);alvos.push(m)}
     }
   });
   // mancais dos rolos, agrupados por condição
@@ -355,7 +356,9 @@ function enquadra(){
   });
   else{const{i,d,m}=maq.itens[0],M=assento(m);
     d.cilindros.forEach((c,k)=>{const{x:u,z}=centroCil(!i,k),[x0,y0]=proj(V(u,104,z).applyMatrix4(M).toArray());
-      poe({eq:i,x0,y0,x:x0,y:y0-34,nome:c.nome,valor:c.texto,lv:c.lv,tip:c.tip},-12,118,52)});}
+      poe({eq:i,x0,y0,x:x0,y:y0-34,nome:c.nome,valor:c.texto,lv:c.lv,tip:c.tip},-12,118,52)});
+    const L=i?G.L:G.LB,a=proj(P(0,60,G.W+70)),b=proj(P(L,60,G.W+70)); // seta do sentido de lingotamento
+    if(Math.hypot(b[0]-a[0],b[1]-a[1])>25){maq.seta=[a,b];for(const[x,y]of[a,b])inclui(x,y+22);inclui(Math.max(a[0],b[0])+190,a[1])}else maq.seta=null}
   if(mx>Mx){mx=my=0;Mx=900;My=500}
   const W=Mx-mx+28,H=My-my+28,larg=Math.max(300,cv.parentElement.clientWidth),escala=Math.min(larg/W,Math.max(400,innerHeight-(maq.unico==null?410:330))/H),alt=H*escala,
     dpr=Math.min(2.5,Math.max(1.6,window.devicePixelRatio||1),4096/larg); // desenha com mais pontos que a tela, para ficar nítido
@@ -380,6 +383,10 @@ function desenha(){
     tres.r.render(tres.cena,maq.camera);g.drawImage(tres.r.domElement,0,0);
   }
   g.setTransform(c.escala*c.dpr,0,0,c.escala*c.dpr,c.ox*c.dpr,c.oy*c.dpr);
+  if(maq.seta){const[[xa,ya],[xb,yb]]=maq.seta,n=Math.hypot(xb-xa,yb-ya),u=(xb-xa)/n,v=(yb-ya)/n;
+    g.strokeStyle=g.fillStyle="#22b8f0";g.lineWidth=4;g.beginPath();g.moveTo(xa,ya);g.lineTo(xb-u*8,yb-v*8);g.stroke();
+    g.beginPath();g.moveTo(xb,yb);g.lineTo(xb-u*13-v*7,yb-v*13+u*7);g.lineTo(xb-u*13+v*7,yb-v*13-u*7);g.fill();
+    g.textAlign="left";g.font='600 12px system-ui,"Segoe UI",sans-serif';g.fillText("Sentido de lingotamento",Math.max(xa,xb)+10,(ya+yb)/2+4)}
   g.textAlign="center";g.lineWidth=1;
   for(const r of c.rotulos){
     g.strokeStyle=CSS_COR[r.lv];g.beginPath();g.moveTo(r.x0,r.y0);g.lineTo(r.x,r.y);g.stroke()}
