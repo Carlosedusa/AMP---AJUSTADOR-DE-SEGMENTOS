@@ -283,9 +283,12 @@ function botoesDaVista(vistas) {
 
 const tela3D = () => h('canvas', { id: 'maq', role: 'img', 'aria-label': 'Máquina de lingotamento em 3D. Os mesmos valores estão nos quadros e na tabela.' });
 
+// Faixa desenhada no gráfico, em mm. É só representação: o cálculo usa os limites do programa.
+const FAIXA_DO_GRAFICO = 0.5;
+
 function graficoGap() {
   const cartao = $('grafico-gap');
-  if (cartao) desenharGraficoGap(cartao, emTela(), estado.dados.limites.toleranciaGap, abrirEquipamento);
+  if (cartao) desenharGraficoGap(cartao, emTela(), FAIXA_DO_GRAFICO, abrirEquipamento);
 }
 window.addEventListener('resize', graficoGap);
 
