@@ -82,21 +82,37 @@ test('gap: cilindros usam sensor 5 e sensor 2 na entrada e na saída', () => {
 });
 
 test('gap: valor exatamente na tolerância é aceito', () => {
-  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.5, -0.5), 26: erros(0.5, -0.5) } }));
+  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.5, 0.5), 26: erros(0.5, 0.5) } }));
   quase(ajustes(s1), [0, 0, 0, 0]);
   assert.equal(s1.situacao.gap, 'ok');
 });
 
-test('gap: diferença entre entrada e saída acima de 0,4 mm corrige a ponta de maior erro', () => {
-  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.3, 0), 26: erros(-0.2, 0) } }));
-  quase(ajustes(s1), [0, -0.3, 0, 0]);
+test('gap: diferença entre entrada e saída acima de 0,18 mm corrige o cilindro de maior erro', () => {
+  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.15, 0), 26: erros(-0.1, 0) } }));
+  quase(ajustes(s1), [0, -0.15, 0, 0]);
   assert.equal(s1.gap.cilindros[1].motivo, 'diferenca');
+  assert.deepEqual(s1.gap.cilindros[1].comparado, { cilindro: 4, corrigido: false });
 });
 
-test('gap: corrige as duas pontas quando a que sobra ainda passa de 0,4 mm', () => {
-  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0, 0.9), 26: erros(0, 0.45) } }));
-  quase(ajustes(s1), [-0.9, 0, -0.45, 0]);
-  assert.deepEqual(s1.gap.cilindros.map((c) => c.motivo), ['tolerancia', null, 'diferenca', null]);
+test('gap: diferença entre esquerdo e direito acima de 0,18 mm também corrige', () => {
+  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.1, 0.1), 26: erros(-0.05, 0.14) } }));
+  quase(ajustes(s1), [0, 0, -0.14, 0]);
+  assert.deepEqual(s1.gap.cilindros[2].comparado, { cilindro: 4, corrigido: false });
+});
+
+test('gap: diferença exatamente no limite é aceita, e erro igual nos quatro cilindros não gera ajuste', () => {
+  const [, s1, s2] = analisar(medicao({
+    erroGap: { 19: erros(0.18, 0), 26: erros(0.18, 0), 27: erros(0.45, 0.45), 34: erros(0.45, 0.45) },
+  }));
+  quase(ajustes(s1), [0, 0, 0, 0]);
+  quase(ajustes(s2), [0, 0, 0, 0]);
+});
+
+test('gap: cilindro que volta ao nominal leva junto os vizinhos que ficam a mais de 0,18 mm', () => {
+  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.45, 0.6), 26: erros(0.1, 0.45) } }));
+  quase(ajustes(s1), [-0.6, -0.45, -0.45, 0]);
+  assert.deepEqual(s1.gap.cilindros.map((c) => c.motivo), ['tolerancia', 'diferenca', 'diferenca', null]);
+  assert.deepEqual(s1.gap.cilindros[2].comparado, { cilindro: 1, corrigido: true });
 });
 
 test('gap: sem leitura não gera ajuste e fica sinalizado', () => {
@@ -109,7 +125,7 @@ test('gap: sem leitura não gera ajuste e fica sinalizado', () => {
 test('gap: depois dos ajustes a medição de exemplo cumpre os dois limites', () => {
   for (const eq of analisar(lerMedicao(csv))) {
     for (const c of eq.gap.cilindros) assert.ok(Math.abs(c.erro + c.ajuste) <= 0.5 + 1e-9);
-    for (const d of eq.gap.diferencas) assert.ok(d.depois <= 0.4 + 1e-9);
+    for (const d of eq.gap.diferencas) assert.ok(d.depois === null || d.depois <= 0.18 + 1e-9);
   }
 });
 
@@ -122,6 +138,10 @@ test('alinhamento: aponta lado e posição, só na entrada e na saída', () => {
 test('travamento: indica rolo superior ou inferior só acima de 80 %', () => {
   const [, s1] = analisar(medicao({ rotacaoInterna: { 20: [0, 80, 0] }, rotacaoExterna: { 21: [0, null, 80.1] } }));
   assert.deepEqual(s1.travamento.filter((r) => r.verificar).map((r) => [r.rolo, r.posicao]), [[21, 'inferior']]);
+});
+
+test('limite de diferença gravado por versão antiga não vale para a regra nova', () => {
+  assert.equal(normalizarLimites({ diferencaEntradaSaida: 0.4 }).diferencaMaxima, 0.18);
 });
 
 test('limites inválidos voltam ao padrão', () => {

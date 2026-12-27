@@ -4,7 +4,7 @@ const { LIMITES_PADRAO } = require('./maquina');
 
 const MAXIMOS = {
   toleranciaGap: 10,
-  diferencaEntradaSaida: 10,
+  diferencaMaxima: 10,
   toleranciaAlinhamento: 10,
   limiteTravamento: 100,
 };

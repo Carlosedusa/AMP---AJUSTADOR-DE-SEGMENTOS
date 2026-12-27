@@ -90,7 +90,7 @@ const VERIFICACOES = {
 
 function motivoTexto(c, limites) {
   if (c.motivo === 'tolerancia') return `Fora de ±${fmt(limites.toleranciaGap, 1)} mm`;
-  if (c.motivo === 'diferenca') return `Entrada e saída diferem mais de ${fmt(limites.diferencaEntradaSaida, 1)} mm`;
+  if (c.motivo === 'diferenca') return `Mais de ${fmt(limites.diferencaMaxima, 2)} mm de diferença do cilindro ${c.comparado.cilindro}${c.comparado.corrigido ? ' já corrigido' : ''}`;
   return c.erro === null ? 'Verificar em campo' : `Dentro da tolerância, erro de ${desvio(c.erro)} mm`;
 }
 
@@ -101,14 +101,14 @@ const quadro = (classe, rotulo, valor, ...notas) =>
   h('div', { class: `quadro ${classe}` }, h('small', {}, rotulo), h('b', {}, valor), notas.map((n) => h('small', {}, n)));
 
 function cartaoGap(e, limites) {
-  const [esquerdo, direito] = e.gap.diferencas;
-  const dif = (d, par) => (d.antes === null ? `cilindros ${par}: não calculada` : `cilindros ${par}: ${fmt(d.antes, 3)} mm`);
+  const dif = (d) => `${d.cilindros.join(' e ')}: ${d.antes === null ? 'não calculada' : `${fmt(d.antes, 3)} mm`}`;
+  const [ee, dd, en, sa] = e.gap.diferencas.map(dif);
   return h('section', { class: 'cartao' },
     h('h2', {}, 'Gap'),
     h('div', { class: 'quadros' }, e.gap.cilindros.map((c) =>
       quadro(classeGap(c), `Cilindro ${c.cilindro}, ${POSICAO[c.posicao]}, lado ${c.lado}, rolo ${c.rolo}`, textoGap(c), motivoTexto(c, limites),
         c.erro === null ? `Sensor ${c.sensor}` : `Sensor ${c.sensor}: medido ${fmt(c.medido, 2)}, nominal ${fmt(c.medido - c.erro, 2)}`))),
-    h('p', { class: 'nota' }, `Diferença entre entrada e saída (limite ${fmt(limites.diferencaEntradaSaida, 1)} mm): ${dif(esquerdo, '1 e 3')}; ${dif(direito, '2 e 4')}.`));
+    h('p', { class: 'nota' }, `Diferença medida entre cilindros (limite de ${fmt(limites.diferencaMaxima, 2)} mm). Entrada com saída: ${ee}; ${dd}. Esquerdo com direito: ${en}; ${sa}.`));
 }
 
 function cartaoAlinhamento(e) {
@@ -359,7 +359,7 @@ function montarRelatorio() {
   $('relatorio').replaceChildren(
     h('div', { class: 'topo' }, h('img', { src: 'logo.png', alt: 'ArcelorMittal' }), h('h1', {}, 'Ajuste de segmentos')),
     h('p', {}, descricaoDaMedicao(), cabecalho.comentarios ? `. Comentário: ${cabecalho.comentarios}` : ''),
-    secao('gap', `Tolerância de ±${fmt(limites.toleranciaGap, 2)} mm e diferença máxima de ${fmt(limites.diferencaEntradaSaida, 2)} mm entre entrada e saída. Cilindros 1 e 3, lado esquerdo, usam o sensor 5; cilindros 2 e 4, lado direito, usam o sensor 2.`),
+    secao('gap', `Tolerância de ±${fmt(limites.toleranciaGap, 2)} mm e diferença máxima de ${fmt(limites.diferencaMaxima, 2)} mm entre entrada e saída e entre os lados esquerdo e direito. Cilindros 1 e 3, lado esquerdo, usam o sensor 5; cilindros 2 e 4, lado direito, usam o sensor 2.`),
     secao('alinhamento', `Erro de passo em mm, com tolerância de ±${fmt(limites.toleranciaAlinhamento, 2)} mm. Valor positivo indica rolo baixo; negativo, rolo alto.`),
     secao('travamento', `Verificar em campo os rolos acima de ${fmt(limites.limiteTravamento, 0)}%.`),
   );
@@ -385,7 +385,7 @@ document.addEventListener('drop', async (e) => {
 // ---------- limites ----------
 const dlg = $('dlg-limites');
 const form = dlg.querySelector('form');
-const PADRAO = { toleranciaGap: 0.5, diferencaEntradaSaida: 0.4, toleranciaAlinhamento: 0.5, limiteTravamento: 80 };
+const PADRAO = { toleranciaGap: 0.5, diferencaMaxima: 0.18, toleranciaAlinhamento: 0.5, limiteTravamento: 80 };
 const preencher = (limites) => {
   for (const [k, v] of Object.entries(limites)) form.elements[k].value = v.toLocaleString('pt-BR');
   $('erro-limites').textContent = '';

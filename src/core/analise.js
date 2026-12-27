@@ -1,6 +1,6 @@
 'use strict';
 
-const { EQUIPAMENTOS, CILINDROS, SENSORES_GAP, LIMITES_PADRAO } = require('./maquina');
+const { EQUIPAMENTOS, CILINDROS, PARES_GAP, SENSORES_GAP, LIMITES_PADRAO } = require('./maquina');
 
 // Folga para arredondamento de ponto flutuante: um valor igual ao limite é aceito.
 const EPS = 1e-9;
@@ -12,8 +12,9 @@ const valorEm = (secao, rolo, coluna) => secao.get(rolo)?.[coluna] ?? null;
  * Erro positivo = gap maior que o nominal = o cilindro precisa fechar (ajuste negativo).
  *
  * 1. Cilindro com erro fora da tolerância volta ao gap nominal.
- * 2. Em cada lado (esquerdo e direito), se a diferença entre os erros de entrada e saída que
- *    sobram ainda passa do limite, a ponta de maior erro também volta ao nominal.
+ * 2. Entre entrada e saída do mesmo lado, e entre os lados esquerdo e direito da mesma ponta,
+ *    os erros que sobram não podem diferir mais que o limite. Enquanto algum par passar do
+ *    limite, volta ao nominal o cilindro de maior erro entre os pares que passam.
  *    A comparação usa o erro, e não o gap medido, porque o gap nominal varia de um rolo
  *    para outro (conicidade).
  */
@@ -35,24 +36,24 @@ function analisarGap(medicao, eq, limites) {
   });
 
   const residual = (c) => (c.motivo ? 0 : c.erro);
-  const diferencas = ['esquerdo', 'direito'].map((lado) => {
-    const [entrada, saida] = cilindros.filter((c) => c.lado === lado);
-    if (entrada.erro === null || saida.erro === null) {
-      return { lado, antes: null, depois: null, excedida: false };
-    }
-    const antes = Math.abs(entrada.erro - saida.erro);
-    const maiorPrimeiro = [entrada, saida].sort((a, b) => Math.abs(b.erro) - Math.abs(a.erro));
-    for (const c of maiorPrimeiro) {
-      if (!c.motivo && excede(residual(entrada) - residual(saida), limites.diferencaEntradaSaida)) {
-        c.motivo = 'diferenca';
-      }
-    }
-    return {
-      lado,
-      antes,
-      depois: Math.abs(residual(entrada) - residual(saida)),
-      excedida: excede(antes, limites.diferencaEntradaSaida),
-    };
+  const pares = PARES_GAP.map((par) => par.map((n) => cilindros[n - 1]))
+    .filter((par) => par.every((c) => c.erro !== null));
+  const diferenca = ([a, b]) => Math.abs(residual(a) - residual(b));
+  const antes = new Map(pares.map((par) => [par, Math.abs(par[0].erro - par[1].erro)]));
+  for (;;) {
+    const candidatos = pares
+      .filter((par) => excede(diferenca(par), limites.diferencaMaxima))
+      .flatMap(([a, b]) => [[a, b], [b, a]])
+      .filter(([c]) => !c.motivo)
+      .sort(([a], [b]) => Math.abs(b.erro) - Math.abs(a.erro));
+    if (!candidatos.length) break;
+    const [c, outro] = candidatos[0];
+    c.comparado = { cilindro: outro.cilindro, corrigido: outro.motivo !== null };
+    c.motivo = 'diferenca';
+  }
+  const diferencas = PARES_GAP.map(([a, b]) => {
+    const par = pares.find(([x, y]) => x.cilindro === a && y.cilindro === b);
+    return { cilindros: [a, b], antes: par ? antes.get(par) : null, depois: par ? diferenca(par) : null };
   });
 
   for (const c of cilindros) {
