@@ -25,7 +25,7 @@ const CILINDROS = [
 
 const LIMITES_PADRAO = {
   toleranciaGap: 0.5, // mm, ±
-  diferencaMaxima: 0.18, // mm, entre entrada e saída e entre esquerdo e direito
+  diferencaMaxima: 0.3, // mm, entre entrada e saída e entre esquerdo e direito
   toleranciaAlinhamento: 0.5, // mm, ±
   limiteTravamento: 80, // %
 };

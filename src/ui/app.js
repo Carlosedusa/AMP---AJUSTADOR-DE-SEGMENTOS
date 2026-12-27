@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 const POSICAO = { entrada: 'entrada', saida: 'saída' };
 const LADO = { esquerdo: 'Lado esquerdo', direito: 'Lado direito' };
 
-const estado = { dados: null, aba: 'gap', equipamento: null }; // equipamento: null = painel
+const estado = { dados: null, aba: 'gap', equipamento: null, pos: false }; // equipamento: null = painel; pos: simulação do pós-ajuste
 
 // ---------- formatação ----------
 const fmt = (v, casas) =>
@@ -24,7 +24,9 @@ const classeGap = (c) => (c.motivo ? 'fora' : c.erro === null ? 'sem-leitura' : 
 const erroGap = (c) => (c.erro === null ? semLeitura : `${desvio(c.erro, 2)} mm`);
 const LEGENDA_GAP = 'Em vermelho, o erro de gap medido nos cilindros a corrigir: positivo é gap acima do nominal, negativo é abaixo.';
 const LADOS = 'Lados esquerdo e direito de quem olha no sentido de lingotamento.';
-const textoGap = (c) => (classeGap(c) === 'ok' ? '✓ OK' : erroGap(c));
+// Na simulação do pós-ajuste (c.antes definido) interessa o valor que sobra, e não só o "✓ OK".
+const textoGap = (c) => (classeGap(c) === 'ok' && c.antes === undefined ? '✓ OK' : erroGap(c));
+const NOTA_SIMULACAO = 'Valores simulados, não medidos. A estrutura do segmento é considerada rígida: entre os cilindros de entrada e saída, a correção varia em linha reta.';
 
 const contar = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
@@ -94,6 +96,15 @@ function motivoTexto(c, limites) {
   return c.erro === null ? 'Verificar em campo' : `Dentro da tolerância, erro de ${desvio(c.erro)} mm`;
 }
 
+// Equipamentos como estão na medição ou, na simulação, depois dos ajustes de gap.
+const emTela = () => (!estado.pos || !estado.dados?.equipamentos ? estado.dados?.equipamentos : estado.dados.equipamentos.map((e) => ({
+  ...e,
+  ...e.posAjuste,
+  situacao: { ...e.situacao, gap: e.situacao.gap === 'fora' ? (e.gap.cilindros.some((c) => c.erro === null) ? 'sem-leitura' : 'ok') : e.situacao.gap },
+})));
+
+const correcao = (c) => (c.ajuste ? `Antes ${desvio(c.antes, 2)} mm, correção de ${desvio(c.ajuste, 2)} mm` : c.ajuste === null ? 'Verificar em campo' : 'Sem ajuste');
+
 const sentido = (p) => (p.erro === null ? 'Valor ausente na medição' : !p.fora ? 'Dentro da tolerância' : p.erro > 0 ? 'Rolo baixo' : 'Rolo alto');
 
 // ---------- tela do equipamento ----------
@@ -104,11 +115,12 @@ function cartaoGap(e, limites) {
   const dif = (d) => `${d.cilindros.join(' e ')}: ${d.antes === null ? 'não calculada' : `${fmt(d.antes, 3)} mm`}`;
   const [ee, dd, en, sa] = e.gap.diferencas.map(dif);
   return h('section', { class: 'cartao' },
-    h('h2', {}, 'Gap'),
+    h('h2', {}, estado.pos ? 'Gap depois do ajuste (simulado)' : 'Gap'),
     h('div', { class: 'quadros' }, e.gap.cilindros.map((c) =>
-      quadro(classeGap(c), `Cilindro ${c.cilindro}, ${POSICAO[c.posicao]}, lado ${c.lado}, rolo ${c.rolo}`, textoGap(c), motivoTexto(c, limites),
-        c.erro === null ? `Sensor ${c.sensor}` : `Sensor ${c.sensor}: medido ${fmt(c.medido, 2)}, nominal ${fmt(c.medido - c.erro, 2)}`))),
-    h('p', { class: 'nota' }, `Diferença medida entre cilindros (limite de ${fmt(limites.diferencaMaxima, 2)} mm). Entrada com saída: ${ee}; ${dd}. Esquerdo com direito: ${en}; ${sa}.`));
+      quadro(classeGap(c), `Cilindro ${c.cilindro}, ${POSICAO[c.posicao]}, lado ${c.lado}, rolo ${c.rolo}`, textoGap(c), estado.pos ? correcao(c) : motivoTexto(c, limites),
+        c.erro === null ? `Sensor ${c.sensor}` : `Sensor ${c.sensor}: ${estado.pos ? 'previsto' : 'medido'} ${fmt(c.medido, 2)}, nominal ${fmt(c.medido - c.erro, 2)}`))),
+    h('p', { class: 'nota' }, `Diferença ${estado.pos ? 'prevista' : 'medida'} entre cilindros (limite de ${fmt(limites.diferencaMaxima, 2)} mm). Entrada com saída: ${ee}; ${dd}. Esquerdo com direito: ${en}; ${sa}.`),
+    estado.pos ? h('p', { class: 'nota' }, NOTA_SIMULACAO) : null);
 }
 
 function cartaoAlinhamento(e) {
@@ -150,6 +162,8 @@ function linhaDaLista(e, celulas, comLink) {
   return h('tr', {}, h('th', { scope: 'row' }, nome), celulas);
 }
 
+const COLUNAS_GAP = ['Equipamento', 'Cilindro 1 (entrada, esquerdo)', 'Cilindro 2 (entrada, direito)', 'Cilindro 3 (saída, esquerdo)', 'Cilindro 4 (saída, direito)'];
+
 // Só entram na tabela os equipamentos a ajustar. Posições sem leitura não geram ajuste,
 // por isso são citadas à parte para não passarem despercebidas.
 function listaGap(eqs, limites, comLink) {
@@ -161,12 +175,33 @@ function listaGap(eqs, limites, comLink) {
       ? [
           h('p', { class: 'legenda' }, `${LEGENDA_GAP} ${LADOS}`),
           tabela(
-            ['Equipamento', 'Cilindro 1 (entrada, esquerdo)', 'Cilindro 2 (entrada, direito)', 'Cilindro 3 (saída, esquerdo)', 'Cilindro 4 (saída, direito)'],
+            COLUNAS_GAP,
             ajustar.map((e) => linhaDaLista(e, e.gap.cilindros.map((c) =>
               h('td', { class: classeGap(c) }, h('b', {}, textoGap(c)))), comLink))),
         ]
       : h('p', { class: 'legenda' }, 'Nenhum equipamento precisa de ajuste de gap.'),
     semValor.length ? h('p', { class: 'legenda' }, `Sem leitura, verificar em campo: ${semValor.join('; ')}.`) : null);
+}
+
+// Resultado previsto: valor que sobra em cada cilindro e rolos que continuam fora da tolerância.
+function listaPosAjuste(eqs, limites) {
+  const ajustados = eqs.filter((e) => e.gap.cilindros.some((c) => c.ajuste));
+  const foraDe = (v) => v !== null && Math.abs(v) > limites.toleranciaGap + 1e-9;
+  const rolos = eqs.flatMap((e) => e.errosGap.map((p) => ({ e, ...p })));
+  const antes = rolos.filter((p) => p.leituras.some((l) => foraDe(l.antes)));
+  const depois = rolos.filter((p) => p.leituras.some((l) => foraDe(l.erro)));
+  const porEquipamento = eqs.map((e) => [e, depois.filter((p) => p.e === e)]).filter(([, r]) => r.length);
+  const sensores = rolos[0].leituras.map((l) => l.sensor).join(' ou ');
+  return h('div', {},
+    h('p', { class: 'destaque' }, `Rolos com o sensor ${sensores} fora de ±${fmt(limites.toleranciaGap, 2)} mm: ${antes.length} na medição, ${depois.length} depois do ajuste.`),
+    porEquipamento.length
+      ? h('p', { class: 'legenda' }, `Continuam fora: ${porEquipamento.map(([e, r]) => `${e.nome} (${r.length === 1 ? 'rolo' : 'rolos'} ${r.map((p) => p.rolo).join(', ')})`).join('; ')}. O ajuste dos cilindros não corrige sozinho esses rolos.`)
+      : null,
+    h('p', { class: 'legenda' }, `${NOTA_SIMULACAO} ${LADOS}`),
+    ajustados.length
+      ? tabela(COLUNAS_GAP, ajustados.map((e) => linhaDaLista(e, e.gap.cilindros.map((c) =>
+          h('td', { class: classeGap(c) }, h('b', {}, erroGap(c)), h('small', {}, c.ajuste ? `era ${desvio(c.antes, 2)}` : 'sem ajuste'))), true)))
+      : h('p', { class: 'legenda' }, 'Nenhum equipamento precisa de ajuste de gap.'));
 }
 
 function listaAlinhamento(eqs, limites, comLink) {
@@ -218,7 +253,7 @@ const LV = { fora: 'fora', ok: 'ok', 'sem-leitura': 'vazio' };
 
 // Dados do desenho 3D, com as dicas que aparecem sob o ponteiro.
 function dadosDaMaquina() {
-  const eqs = estado.dados?.equipamentos;
+  const eqs = emTela();
   if (!eqs) {
     return Array.from({ length: 17 }, (_, i) => ({ lv: 'vazio', tip: i ? `Segmento ${i}` : 'Bender', rolls: Array.from({ length: i ? 7 : 16 }, () => ({ tip: '' })) }));
   }
@@ -226,7 +261,7 @@ function dadosDaMaquina() {
   return eqs.map((e) => ({
     lv: LV[e.situacao[estado.aba]],
     tip: `${e.nome}, rolos ${e.entrada} a ${e.saida}\n${v.nome}: ${v.descrever(e)}`,
-    cilindros: e.gap.cilindros.map((c) => ({ lv: LV[classeGap(c)], nome: `CIL. ${c.cilindro} ${c.lado.toUpperCase()}`, texto: textoGap(c), tip: `Cilindro ${c.cilindro}, ${POSICAO[c.posicao]}, lado ${c.lado}\n${motivoTexto(c, estado.dados.limites)}` })),
+    cilindros: e.gap.cilindros.map((c) => ({ lv: LV[classeGap(c)], nome: `CIL. ${c.cilindro} ${c.lado.toUpperCase()}`, texto: textoGap(c), tip: `Cilindro ${c.cilindro}, ${POSICAO[c.posicao]}, lado ${c.lado}\n${estado.pos ? correcao(c) : motivoTexto(c, estado.dados.limites)}` })),
     rolls: Array.from({ length: e.saida - e.entrada + 1 }, (_, k) => {
       const r = e.entrada + k;
       const t = (posicao) => pct(e.travamento.find((x) => x.rolo === r && x.posicao === posicao).maximo);
@@ -251,13 +286,14 @@ const tela3D = () => h('canvas', { id: 'maq', role: 'img', 'aria-label': 'Máqui
 
 function graficoGap() {
   const cartao = $('grafico-gap');
-  if (cartao) desenharGraficoGap(cartao, estado.dados.equipamentos, estado.dados.limites.toleranciaGap, abrirEquipamento);
+  if (cartao) desenharGraficoGap(cartao, emTela(), estado.dados.limites.toleranciaGap, abrirEquipamento);
 }
 window.addEventListener('resize', graficoGap);
 
 function painel() {
   const { dados, aba } = estado;
-  const eqs = dados?.equipamentos;
+  const eqs = emTela();
+  const simulado = estado.pos && aba === 'gap';
   const legenda = eqs && h('div', { class: 'legenda-maq' },
     h('span', { class: 'fora' }, { gap: 'Ajustar', alinhamento: 'Fora da tolerância', travamento: 'Verificar em campo' }[aba]),
     h('span', { class: 'ok' }, 'Normal'),
@@ -270,10 +306,11 @@ function painel() {
   const botoes = com3D ? botoesDaVista({ inicial: 'Vista 3D', lateral: 'Lateral' }) : null;
   const svg = com3D ? null : document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   $('tela').replaceChildren(
-    h('section', { class: 'cartao maquina' }, botoes?.barra ?? null, legenda ?? null, comeco, com3D ? tela3D() : svg),
+    h('section', { class: 'cartao maquina' }, botoes?.barra ?? null, simulado ? h('p', { class: 'simulado' }, 'Simulação do pós-ajuste') : null, legenda ?? null, comeco, com3D ? tela3D() : svg),
     ...(eqs && aba === 'gap' ? [h('section', { class: 'cartao', id: 'grafico-gap' })] : []),
     ...(eqs ? [h('section', { class: 'cartao', id: 'lista' },
-      h('h2', {}, `${VERIFICACOES[aba].nome}: ${VERIFICACOES[aba].resumo(eqs)}`), VERIFICACOES[aba].lista(eqs, dados.limites, true))] : []),
+      h('h2', {}, simulado ? 'Gap depois do ajuste (simulado)' : `${VERIFICACOES[aba].nome}: ${VERIFICACOES[aba].resumo(eqs)}`),
+      simulado ? listaPosAjuste(eqs, dados.limites) : VERIFICACOES[aba].lista(eqs, dados.limites, true))] : []),
   );
   graficoGap();
   if (com3D) return Maquina3D.mostrar(dadosDaMaquina(), { aoAbrir: (id) => eqs && abrirEquipamento(id), aoPausar: botoes.rotular });
@@ -286,7 +323,8 @@ function painel() {
 }
 
 function telaDoEquipamento() {
-  const { equipamentos: eqs, limites } = estado.dados;
+  const { limites } = estado.dados;
+  const eqs = emTela();
   const e = eqs[estado.equipamento];
   const escolha = h('select', { 'aria-label': 'Equipamento', onchange: (ev) => abrirEquipamento(Number(ev.target.value)) },
     eqs.map((x) => h('option', { value: x.id }, x.nome)));
@@ -316,6 +354,10 @@ function desenhar() {
   const eqs = dados?.equipamentos;
   $('dica').style.display = 'none';
   $('btn-pdf').disabled = !eqs;
+  // A simulação só muda o gap: o botão aparece na tela Gap e na tela do equipamento.
+  $('btn-pos').hidden = !eqs || (equipamento === null && aba !== 'gap');
+  $('btn-pos').setAttribute('aria-pressed', String(estado.pos));
+  $('btn-pos').textContent = estado.pos ? 'Voltar à medição' : 'Simular pós-ajuste';
   $('medicao').textContent = eqs ? descricaoDaMedicao() : '';
   $('abas').hidden = !eqs;
   $('abas').replaceChildren(...Object.entries(VERIFICACOES).map(([chave, x]) =>
@@ -346,7 +388,7 @@ function receber(r) {
 
 async function abrir() {
   const r = await ajustador.abrir();
-  if (r && !r.erro) estado.equipamento = null;
+  if (r && !r.erro) { estado.equipamento = null; estado.pos = false; }
   receber(r);
 }
 
@@ -366,6 +408,10 @@ function montarRelatorio() {
 }
 
 $('btn-abrir').addEventListener('click', abrir);
+$('btn-pos').addEventListener('click', () => {
+  estado.pos = !estado.pos;
+  desenhar();
+});
 $('btn-pdf').addEventListener('click', async () => {
   montarRelatorio();
   const r = await ajustador.salvarPdf();
@@ -378,14 +424,14 @@ document.addEventListener('drop', async (e) => {
   const arquivo = e.dataTransfer.files[0];
   if (!arquivo) return;
   const r = await ajustador.abrirSolto(arquivo);
-  if (!r.erro) estado.equipamento = null;
+  if (!r.erro) { estado.equipamento = null; estado.pos = false; }
   receber(r);
 });
 
 // ---------- limites ----------
 const dlg = $('dlg-limites');
 const form = dlg.querySelector('form');
-const PADRAO = { toleranciaGap: 0.5, diferencaMaxima: 0.18, toleranciaAlinhamento: 0.5, limiteTravamento: 80 };
+const PADRAO = { toleranciaGap: 0.5, diferencaMaxima: 0.3, toleranciaAlinhamento: 0.5, limiteTravamento: 80 };
 const preencher = (limites) => {
   for (const [k, v] of Object.entries(limites)) form.elements[k].value = v.toLocaleString('pt-BR');
   $('erro-limites').textContent = '';

@@ -25,14 +25,16 @@ function desenharGraficoGap(cartao, equipamentos, tolerancia, aoAbrir) {
     const { lado } = cilindros[0];
     return { sensor, lado, cor: CORES_LADO[lado], cilindros: cilindros.map((c) => c.cilindro).join(' e ') };
   });
-  const pontos = equipamentos.flatMap((e) => e.errosGap.map((p) => ({ rolo: p.rolo, erros: p.leituras.map((l) => l.erro), equipamento: e })));
-  const lidos = pontos.flatMap((p) => p.erros).filter((v) => v !== null);
+  const pontos = equipamentos.flatMap((e) => e.errosGap.map((p) => ({ rolo: p.rolo, erros: p.leituras.map((l) => l.erro), antes: p.leituras.map((l) => l.antes ?? null), equipamento: e })));
+  // Na simulação do pós-ajuste, a medição original aparece tracejada para comparação.
+  const simulado = equipamentos[0].errosGap[0].leituras[0].antes !== undefined;
+  const lidos = pontos.flatMap((p) => [...p.erros, ...p.antes]).filter((v) => v !== null);
   // Escala simétrica, com folga, em passos de 0,5 mm (ou 1 mm, se a medição tiver erros grandes).
   const maior = Math.max(tolerancia, 1, ...lidos.map(Math.abs));
   const passo = maior > 3 ? Math.ceil(maior / 5) : 0.5;
   const topo = Math.ceil((maior * 1.03) / passo) * passo;
 
-  const titulo = d('h2', '', `Erro de gap por rolo, sensores ${sensores.map((x) => x.sensor).join(' e ')}`);
+  const titulo = d('h2', '', `Erro de gap por rolo${simulado ? ' depois do ajuste (simulado)' : ''}, sensores ${sensores.map((x) => x.sensor).join(' e ')}`);
   const area = d('div', 'area-grafico');
   const legenda = d('div', 'legenda-sensores');
   cartao.replaceChildren(titulo, legenda, area);
@@ -98,17 +100,11 @@ function desenharGraficoGap(cartao, equipamentos, tolerancia, aoAbrir) {
   const grupos = sensores.map(({ cor }, n) => {
     const g = s('g', { class: 'sensor' });
     g.style.setProperty('--cor', cor);
-    let caminho = '';
-    let ligado = false;
-    pontos.forEach((p, i) => {
-      const v = p.erros[n];
-      if (v !== null) {
-        caminho += `${ligado ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`;
-        g.append(s('circle', { cx: x(i), cy: y(v), r: 2.4 }));
-      }
-      ligado = v !== null;
-    });
-    g.prepend(s('path', { d: caminho }));
+    const caminho = (valores) => valores.map((v, i) => (v === null ? '' : `${i && valores[i - 1] !== null ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`)).join('');
+    const valores = pontos.map((p) => p.erros[n]);
+    if (simulado) g.append(s('path', { class: 'antes', d: caminho(pontos.map((p) => p.antes[n])) }));
+    g.append(s('path', { d: caminho(valores) }));
+    valores.forEach((v, i) => { if (v !== null) g.append(s('circle', { cx: x(i), cy: y(v), r: 2.4 })); });
     return g;
   });
   svg.append(...grupos);
@@ -124,6 +120,7 @@ function desenharGraficoGap(cartao, equipamentos, tolerancia, aoAbrir) {
     b.addEventListener('blur', () => destacar(false));
     legenda.append(b);
   });
+  if (simulado) legenda.append(d('span', 'marca-antes', 'Tracejado: medição, antes do ajuste'));
   legenda.append(d('span', 'marca-limite', `Tolerância de ±${num(tolerancia, 2).replace(/0$/, '')} mm`));
 
   // Leitura do rolo sob o ponteiro
@@ -146,7 +143,7 @@ function desenharGraficoGap(cartao, equipamentos, tolerancia, aoAbrir) {
       const linha = d('div', v !== null && Math.abs(v) > tolerancia + 1e-9 ? 'fora' : '');
       const nome = d('span', 'nome-sensor', `Sensor ${sensores[n].sensor}, ${sensores[n].lado}`);
       nome.style.setProperty('--cor', sensores[n].cor);
-      linha.append(nome, d('span', 'valor', comSinal(v)));
+      linha.append(nome, d('span', 'valor', simulado && v !== null ? `${comSinal(p.antes[n]).replace(' mm', '')} → ${comSinal(v)}` : comSinal(v)));
       return linha;
     }));
     const esquerda = x(i) > L / 2 ? x(i) - dica.offsetWidth - 14 : x(i) + 14;

@@ -28,7 +28,8 @@
   const lerArquivo = async (f) => carregar(f.name, new TextDecoder('windows-1252').decode(await f.arrayBuffer()));
 
   try {
-    limites = normalizarLimites(JSON.parse(lembrar('limites')));
+    // Limites guardados até a versão 1.4.0 ('limites') trazem a diferença máxima antiga, que é descartada.
+    limites = normalizarLimites(JSON.parse(lembrar('limites-1.5')) ?? { ...JSON.parse(lembrar('limites')), diferencaMaxima: undefined });
     const p = JSON.parse(lembrar('planilha'));
     if (p) carregar(p.arquivo, p.texto);
   } catch { /* dados de uma versão antiga: começa sem planilha */ }
@@ -49,7 +50,7 @@
     abrirSolto: lerArquivo,
     definirLimites: async (novos) => {
       limites = normalizarLimites(novos);
-      guardar('limites', JSON.stringify(limites));
+      guardar('limites-1.5', JSON.stringify(limites));
       return resultado();
     },
     // A página não pode gravar arquivos: mostra o relatório como ele sai no PDF.
@@ -61,6 +62,7 @@
   document.getElementById('sim-exemplo').addEventListener('click', async () => {
     const r = await fetch('exemplo.csv');
     estado.equipamento = null;
+    estado.pos = false;
     receber(carregar('Exemplo fictício.CSV', await r.text()));
   });
 })();

@@ -87,28 +87,28 @@ test('gap: valor exatamente na tolerância é aceito', () => {
   assert.equal(s1.situacao.gap, 'ok');
 });
 
-test('gap: diferença entre entrada e saída acima de 0,18 mm corrige o cilindro de maior erro', () => {
-  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.15, 0), 26: erros(-0.1, 0) } }));
-  quase(ajustes(s1), [0, -0.15, 0, 0]);
+test('gap: diferença entre entrada e saída acima de 0,30 mm corrige o cilindro de maior erro', () => {
+  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.2, 0), 26: erros(-0.15, 0) } }));
+  quase(ajustes(s1), [0, -0.2, 0, 0]);
   assert.equal(s1.gap.cilindros[1].motivo, 'diferenca');
   assert.deepEqual(s1.gap.cilindros[1].comparado, { cilindro: 4, corrigido: false });
 });
 
-test('gap: diferença entre esquerdo e direito acima de 0,18 mm também corrige', () => {
-  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.1, 0.1), 26: erros(-0.05, 0.14) } }));
-  quase(ajustes(s1), [0, 0, -0.14, 0]);
+test('gap: diferença entre esquerdo e direito acima de 0,30 mm também corrige', () => {
+  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.1, 0.1), 26: erros(-0.1, 0.24) } }));
+  quase(ajustes(s1), [0, 0, -0.24, 0]);
   assert.deepEqual(s1.gap.cilindros[2].comparado, { cilindro: 4, corrigido: false });
 });
 
 test('gap: diferença exatamente no limite é aceita, e erro igual nos quatro cilindros não gera ajuste', () => {
   const [, s1, s2] = analisar(medicao({
-    erroGap: { 19: erros(0.18, 0), 26: erros(0.18, 0), 27: erros(0.45, 0.45), 34: erros(0.45, 0.45) },
+    erroGap: { 19: erros(0.3, 0), 26: erros(0.3, 0), 27: erros(0.45, 0.45), 34: erros(0.45, 0.45) },
   }));
   quase(ajustes(s1), [0, 0, 0, 0]);
   quase(ajustes(s2), [0, 0, 0, 0]);
 });
 
-test('gap: cilindro que volta ao nominal leva junto os vizinhos que ficam a mais de 0,18 mm', () => {
+test('gap: cilindro que volta ao nominal leva junto os vizinhos que ficam a mais de 0,30 mm', () => {
   const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.45, 0.6), 26: erros(0.1, 0.45) } }));
   quase(ajustes(s1), [-0.6, -0.45, -0.45, 0]);
   assert.deepEqual(s1.gap.cilindros.map((c) => c.motivo), ['tolerancia', 'diferenca', 'diferenca', null]);
@@ -125,7 +125,25 @@ test('gap: sem leitura não gera ajuste e fica sinalizado', () => {
 test('gap: depois dos ajustes a medição de exemplo cumpre os dois limites', () => {
   for (const eq of analisar(lerMedicao(csv))) {
     for (const c of eq.gap.cilindros) assert.ok(Math.abs(c.erro + c.ajuste) <= 0.5 + 1e-9);
-    for (const d of eq.gap.diferencas) assert.ok(d.depois === null || d.depois <= 0.18 + 1e-9);
+    for (const d of eq.gap.diferencas) assert.ok(d.depois === null || d.depois <= 0.3 + 1e-9);
+  }
+});
+
+test('pós-ajuste: cilindros corrigidos vão ao nominal e a correção varia em linha reta entre os rolos', () => {
+  const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.1, -0.7), 22: erros(0.1, 0.2), 26: erros(0.1, 0), 24: erros(null, 0) } }));
+  const { gap, errosGap } = s1.posAjuste;
+  quase(gap.cilindros.map((c) => c.erro), [0, 0.1, 0, 0.1]);
+  assert.equal(gap.cilindros[0].antes, -0.7);
+  const s5 = (rolo) => errosGap.find((p) => p.rolo === rolo).leituras[1];
+  quase([s5(19).erro, s5(22).erro, s5(26).erro], [0, 0.2 + 0.7 * (4 / 7), 0]);
+  assert.equal(s5(22).antes, 0.2);
+  assert.equal(errosGap.find((p) => p.rolo === 24).leituras[0].erro, null);
+});
+
+test('pós-ajuste: a medição de exemplo cumpre a tolerância e a diferença máxima nos cilindros', () => {
+  for (const { posAjuste: { gap } } of analisar(lerMedicao(csv))) {
+    for (const c of gap.cilindros) assert.ok(Math.abs(c.erro) <= 0.5 + 1e-9);
+    for (const d of gap.diferencas) assert.ok(d.antes <= 0.3 + 1e-9);
   }
 });
 
@@ -141,7 +159,7 @@ test('travamento: indica rolo superior ou inferior só acima de 80 %', () => {
 });
 
 test('limite de diferença gravado por versão antiga não vale para a regra nova', () => {
-  assert.equal(normalizarLimites({ diferencaEntradaSaida: 0.4 }).diferencaMaxima, 0.18);
+  assert.equal(normalizarLimites({ diferencaEntradaSaida: 0.4 }).diferencaMaxima, 0.3);
 });
 
 test('limites inválidos voltam ao padrão', () => {

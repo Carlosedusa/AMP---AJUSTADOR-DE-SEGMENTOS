@@ -12,6 +12,8 @@ Funciona sem internet. A medição não sai do computador.
 
 O visual e o modelo 3D da máquina seguem o projeto Controle de Desgaste dos Segmentos. O painel mostra a máquina colorida pela verificação escolhida (gap, alinhamento ou travamento) e a tabela correspondente. Na verificação de gap, um gráfico abaixo da máquina mostra o erro dos sensores 2 e 5 em cada rolo, com a tolerância; sem leitura, a linha é interrompida. Um clique em um equipamento abre a tela dele, com os quatro cilindros, o alinhamento e os rolos. Em computador sem suporte a 3D, o painel usa um desenho simples e a tela do equipamento aparece sem o modelo.
 
+O botão **Simular pós-ajuste**, na tela Gap e na tela do equipamento, mostra o gap previsto depois das correções. Os cilindros corrigidos vão ao nominal e, nos rolos entre a entrada e a saída, a correção varia em linha reta (estrutura rígida, rolos igualmente espaçados). O relatório PDF continua com os valores medidos.
+
 ## Regras de cálculo
 
 **Gap** (seção `GAP ERROR`, linhas 149 a 282)
@@ -26,7 +28,7 @@ O visual e o modelo 3D da máquina seguem o projeto Controle de Desgaste dos Seg
 Esquerdo e direito valem para quem olha no sentido de lingotamento, a partir do molde.
 
 1. Erro fora de ±0,5 mm: o cilindro volta ao gap nominal. A tabela e o relatório listam só os equipamentos que precisam de ajuste. Os cilindros a corrigir mostram em vermelho o erro medido com sinal (positivo é gap acima do nominal; negativo, abaixo), e os demais mostram "✓ OK".
-2. No mesmo equipamento, os erros não podem diferir mais de 0,18 mm entre entrada e saída (cilindros 1 e 3, 2 e 4) nem entre os lados esquerdo e direito (1 e 2, 3 e 4), já contando as correções. Enquanto algum par passar do limite, volta ao nominal o cilindro de maior erro entre os pares que passam.
+2. No mesmo equipamento, os erros não podem diferir mais de 0,30 mm entre entrada e saída (cilindros 1 e 3, 2 e 4) nem entre os lados esquerdo e direito (1 e 2, 3 e 4), já contando as correções. Enquanto algum par passar do limite, volta ao nominal o cilindro de maior erro entre os pares que passam.
 
 A diferença é calculada com o erro, e não com o gap medido, porque o gap nominal muda ao longo da máquina (conicidade).
 

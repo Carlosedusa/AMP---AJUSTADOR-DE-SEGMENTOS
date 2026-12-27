@@ -85,6 +85,8 @@ main { padding: 12px 14px; }
 .legenda-maq span::before { content: ""; display: inline-block; width: 16px; height: 16px; border-radius: 4px; margin-right: 10px; vertical-align: -2px; background: var(--vazio); }
 .legenda-maq .fora::before { background: var(--fora); }
 .legenda-maq .ok::before { background: var(--ok); }
+.simulado { position: absolute; left: 14px; bottom: 14px; z-index: 1; padding: 8px 14px; border-radius: 6px; background: var(--destaque); color: #03121f; font-weight: 700; pointer-events: none; }
+.destaque { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
 .comeco { position: absolute; top: 72px; right: 40px; z-index: 1; width: 400px; padding: 20px; border: 1px solid #2a4368; border-radius: 10px; background: var(--cartao); }
 .comeco p { margin-bottom: 14px; }
 #dica { position: fixed; display: none; z-index: 9; pointer-events: none; white-space: pre; background: var(--tinta); color: var(--fundo); padding: 6px 9px; border-radius: 6px; font-size: 13px; }
@@ -104,6 +106,7 @@ main { padding: 12px 14px; }
 .envelope { fill: rgba(250, 230, 120, .16); }
 .cursor { stroke: var(--tinta); stroke-opacity: .6; pointer-events: none; }
 .sensor path { fill: none; stroke: var(--cor); stroke-width: 2; stroke-linejoin: round; }
+.sensor path.antes { stroke-width: 1.2; stroke-dasharray: 4 3; opacity: .55; }
 .sensor circle { fill: var(--cor); }
 .sensor.apagado { opacity: .12; }
 .legenda-sensores { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-bottom: 10px; font-size: 13px; color: var(--tinta-2); }

@@ -37,6 +37,12 @@ const { _electron } = require('playwright-core');
   await janela.screenshot({ path: path.resolve(saida, 'segmento.png') });
   await janela.getByText('Voltar ao painel').click();
   await segmento9.waitFor();
+  // Simulação do pós-ajuste: liga, mostra o valor previsto e desliga.
+  await janela.click('#btn-pos');
+  await janela.locator('#lista').getByText('Gap depois do ajuste (simulado)').waitFor();
+  assert.match(await segmento9.textContent(), /^Segmento 90,00 mmera −0,56/);
+  await janela.click('#btn-pos');
+  assert.match(await segmento9.textContent(), /^Segmento 9−0,56 mm✓ OK/);
   await janela.click('#btn-pdf');
   await janela.locator('#aviso').getByText('Relatório salvo').waitFor();
   assert.ok(fs.statSync(pdf).size > 10000);

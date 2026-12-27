@@ -107,6 +107,37 @@ function errosPorRolo(medicao, eq) {
   }));
 }
 
+/**
+ * Gap estimado depois dos ajustes, com a mesma forma de { gap, errosGap }.
+ * A estrutura superior é tratada como rígida: em cada lado, a correção do erro varia em linha
+ * reta do cilindro de entrada ao de saída, com os rolos igualmente espaçados.
+ * Cilindro sem leitura fica sem correção.
+ */
+function simularAjuste(eq, gap, errosGap) {
+  const cilindros = gap.cilindros.map((c) => ({
+    ...c,
+    antes: c.erro,
+    erro: c.erro === null ? null : c.erro + c.ajuste,
+    medido: c.medido === null ? null : c.medido + (c.ajuste ?? 0),
+    motivo: null,
+  }));
+  const ajusteEm = (sensor, posicao) => gap.cilindros.find((c) => c.sensor === sensor && c.posicao === posicao).ajuste ?? 0;
+  return {
+    gap: { cilindros, diferencas: gap.diferencas.map((d) => ({ ...d, antes: d.depois })) },
+    errosGap: errosGap.map(({ rolo, leituras }) => {
+      const t = (rolo - eq.entrada) / (eq.saida - eq.entrada);
+      return {
+        rolo,
+        leituras: leituras.map(({ sensor, erro }) => ({
+          sensor,
+          antes: erro,
+          erro: erro === null ? null : erro + ajusteEm(sensor, 'entrada') * (1 - t) + ajusteEm(sensor, 'saida') * t,
+        })),
+      };
+    }),
+  };
+}
+
 function situacao(algumFora, algumSemLeitura) {
   if (algumFora) return 'fora';
   return algumSemLeitura ? 'sem-leitura' : 'ok';
@@ -117,10 +148,12 @@ function analisar(medicao, limites = LIMITES_PADRAO) {
     const gap = analisarGap(medicao, eq, limites);
     const alinhamento = analisarAlinhamento(medicao, eq, limites);
     const travamento = analisarTravamento(medicao, eq, limites);
+    const errosGap = errosPorRolo(medicao, eq);
     return {
       ...eq,
-      errosGap: errosPorRolo(medicao, eq),
+      errosGap,
       gap,
+      posAjuste: simularAjuste(eq, gap, errosGap),
       alinhamento,
       travamento,
       situacao: {
