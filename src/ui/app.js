@@ -191,9 +191,8 @@ function listaPosAjuste(eqs, limites) {
   const antes = rolos.filter((p) => p.leituras.some((l) => foraDe(l.antes)));
   const depois = rolos.filter((p) => p.leituras.some((l) => foraDe(l.erro)));
   const porEquipamento = eqs.map((e) => [e, depois.filter((p) => p.e === e)]).filter(([, r]) => r.length);
-  const sensores = rolos[0].leituras.map((l) => l.sensor).join(' ou ');
   return h('div', {},
-    h('p', { class: 'destaque' }, `Rolos com o sensor ${sensores} fora de ±${fmt(limites.toleranciaGap, 2)} mm: ${antes.length} na medição, ${depois.length} depois do ajuste.`),
+    h('p', { class: 'destaque' }, `Rolos fora de ±${fmt(limites.toleranciaGap, 2)} mm na linha dos cilindros: ${antes.length} na medição, ${depois.length} depois do ajuste.`),
     porEquipamento.length
       ? h('p', { class: 'legenda' }, `Continuam fora: ${porEquipamento.map(([e, r]) => `${e.nome} (${r.length === 1 ? 'rolo' : 'rolos'} ${r.map((p) => p.rolo).join(', ')})`).join('; ')}. O ajuste dos cilindros não corrige sozinho esses rolos.`)
       : null,
@@ -401,7 +400,7 @@ function montarRelatorio() {
   $('relatorio').replaceChildren(
     h('div', { class: 'topo' }, h('img', { src: 'logo.png', alt: 'ArcelorMittal' }), h('h1', {}, 'Ajuste de segmentos')),
     h('p', {}, descricaoDaMedicao(), cabecalho.comentarios ? `. Comentário: ${cabecalho.comentarios}` : ''),
-    secao('gap', `Tolerância de ±${fmt(limites.toleranciaGap, 2)} mm e diferença máxima de ${fmt(limites.diferencaMaxima, 2)} mm entre entrada e saída e entre os lados esquerdo e direito. Cilindros 1 e 3, lado esquerdo, usam o sensor 5; cilindros 2 e 4, lado direito, usam o sensor 2.`),
+    secao('gap', `Tolerância de ±${fmt(limites.toleranciaGap, 2)} mm e diferença máxima de ${fmt(limites.diferencaMaxima, 2)} mm entre entrada e saída e entre os lados esquerdo e direito. Cilindros 1 e 3, lado esquerdo, usam o sensor 2; cilindros 2 e 4, lado direito, usam o sensor 5.`),
     secao('alinhamento', `Erro de passo em mm, com tolerância de ±${fmt(limites.toleranciaAlinhamento, 2)} mm. Valor positivo indica rolo baixo; negativo, rolo alto.`),
     secao('travamento', `Verificar em campo os rolos acima de ${fmt(limites.limiteTravamento, 0)}%.`),
   );

@@ -10,7 +10,7 @@ Funciona sem internet. A medição não sai do computador.
 
 ## Telas
 
-O visual e o modelo 3D da máquina seguem o projeto Controle de Desgaste dos Segmentos. O painel mostra a máquina colorida pela verificação escolhida (gap, alinhamento ou travamento) e a tabela correspondente. Na verificação de gap, um gráfico abaixo da máquina mostra o erro dos sensores 2 e 5 em cada rolo, com a tolerância; sem leitura, a linha é interrompida. Um clique em um equipamento abre a tela dele, com os quatro cilindros, o alinhamento e os rolos. Em computador sem suporte a 3D, o painel usa um desenho simples e a tela do equipamento aparece sem o modelo.
+O visual e o modelo 3D da máquina seguem o projeto Controle de Desgaste dos Segmentos. O painel mostra a máquina colorida pela verificação escolhida (gap, alinhamento ou travamento) e a tabela correspondente. Na verificação de gap, um gráfico abaixo da máquina mostra o erro de cada rolo na linha dos cilindros (sensores 2 e 5), com a tolerância; sem leitura, a linha é interrompida. Um clique em um equipamento abre a tela dele, com os quatro cilindros, o alinhamento e os rolos. Em computador sem suporte a 3D, o painel usa um desenho simples e a tela do equipamento aparece sem o modelo.
 
 O botão **Simular pós-ajuste**, na tela Gap e na tela do equipamento, mostra o gap previsto depois das correções. Os cilindros corrigidos vão ao nominal e, nos rolos entre a entrada e a saída, a correção varia em linha reta (estrutura rígida, rolos igualmente espaçados). O relatório PDF continua com os valores medidos.
 
@@ -20,10 +20,10 @@ O botão **Simular pós-ajuste**, na tela Gap e na tela do equipamento, mostra o
 
 | Cilindro | Posição | Lado | Sensor |
 |---|---|---|---|
-| 1 | Entrada | Esquerdo | 5 |
-| 2 | Entrada | Direito | 2 |
-| 3 | Saída | Esquerdo | 5 |
-| 4 | Saída | Direito | 2 |
+| 1 | Entrada | Esquerdo | 2 |
+| 2 | Entrada | Direito | 5 |
+| 3 | Saída | Esquerdo | 2 |
+| 4 | Saída | Direito | 5 |
 
 Esquerdo e direito valem para quem olha no sentido de lingotamento, a partir do molde.
 

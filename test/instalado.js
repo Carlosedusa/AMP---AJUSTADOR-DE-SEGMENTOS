@@ -22,27 +22,27 @@ const { _electron } = require('playwright-core');
   await janela.click('#btn-abrir');
   const segmento9 = janela.locator('#lista tbody tr').filter({ hasText: 'Segmento 9' });
   await segmento9.waitFor();
-  assert.match(await segmento9.textContent(), /^Segmento 9−0,56 mm✓ OK−0,52 mm\+0,41 mm$/);
+  assert.match(await segmento9.textContent(), /^Segmento 9✓ OK−0,56 mm\+0,41 mm−0,52 mm$/);
   // Só o Bender e o Segmento 9 têm ajuste de gap na medição fictícia.
   assert.equal(await janela.locator('#lista tbody tr').count(), 2);
   await janela.screenshot({ path: path.resolve(saida, 'tela.png') });
-  // Gráfico dos sensores 2 e 5, só na tela Gap.
+  // Gráfico na linha dos cilindros, só na tela Gap.
   assert.equal(await janela.locator('#grafico-gap .sensor').count(), 2);
   await janela.locator('#grafico-gap svg').focus();
   await janela.keyboard.press('ArrowRight');
-  assert.match(await janela.locator('.dica-grafico').textContent(), /^Rolo 3, Bender/);
+  assert.match(await janela.locator('.dica-grafico').textContent(), /^Rolo 3, BenderCilindro 1, lado esquerdo.*Cilindro 2, lado direito/);
   // Tela do equipamento, com ou sem 3D (o computador de teste pode não ter placa de vídeo).
   await segmento9.locator('.nome').click();
-  assert.deepEqual(await janela.locator('.quadros').first().locator('b').allTextContents(), ['−0,56 mm', '✓ OK', '−0,52 mm', '+0,41 mm']);
+  assert.deepEqual(await janela.locator('.quadros').first().locator('b').allTextContents(), ['✓ OK', '−0,56 mm', '+0,41 mm', '−0,52 mm']);
   await janela.screenshot({ path: path.resolve(saida, 'segmento.png') });
   await janela.getByText('Voltar ao painel').click();
   await segmento9.waitFor();
   // Simulação do pós-ajuste: liga, mostra o valor previsto e desliga.
   await janela.click('#btn-pos');
   await janela.locator('#lista').getByText('Gap depois do ajuste (simulado)').waitFor();
-  assert.match(await segmento9.textContent(), /^Segmento 90,00 mmera −0,56/);
+  assert.match(await segmento9.textContent(), /^Segmento 9−0,06 mmsem ajuste0,00 mmera −0,56/);
   await janela.click('#btn-pos');
-  assert.match(await segmento9.textContent(), /^Segmento 9−0,56 mm✓ OK/);
+  assert.match(await segmento9.textContent(), /^Segmento 9✓ OK−0,56 mm/);
   await janela.click('#btn-pdf');
   await janela.locator('#aviso').getByText('Relatório salvo').waitFor();
   assert.ok(fs.statSync(pdf).size > 10000);

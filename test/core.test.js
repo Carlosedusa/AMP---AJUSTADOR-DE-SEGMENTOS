@@ -21,7 +21,8 @@ function medicao(alteracoes = {}) {
   }
   return m;
 }
-const erros = (s2, s5) => [9, s2, 9, 9, s5, 9]; // os outros sensores não entram no cálculo
+// Cilindros 1 e 3 (esquerdo) usam o sensor 2; cilindros 2 e 4 (direito), o sensor 5.
+const erros = (direito, esquerdo) => [9, esquerdo, 9, 9, direito, 9]; // os outros sensores não entram no cálculo
 const ajustes = (eq) => eq.gap.cilindros.map((c) => c.ajuste);
 const quase = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-9, `${a} != ${b}`));
 
@@ -74,11 +75,11 @@ test('recusa arquivo que não é medição e medição incompleta', () => {
   assert.throws(() => lerMedicao(csv.slice(0, csv.indexOf('OUTER ROLL'))), /OUTER ROLL ROTATION/);
 });
 
-test('gap: cilindros usam sensor 5 e sensor 2 na entrada e na saída', () => {
+test('gap: cilindros usam sensor 2 e sensor 5 na entrada e na saída', () => {
   const [, s1] = analisar(medicao({ erroGap: { 19: erros(0.7, -0.6), 26: erros(0.9, -0.8) } }));
   quase(ajustes(s1), [0.6, -0.7, 0.8, -0.9]);
   assert.deepEqual(s1.gap.cilindros.map((c) => [c.cilindro, c.rolo, c.sensor]),
-    [[1, 19, 5], [2, 19, 2], [3, 26, 5], [4, 26, 2]]);
+    [[1, 19, 2], [2, 19, 5], [3, 26, 2], [4, 26, 5]]);
 });
 
 test('gap: valor exatamente na tolerância é aceito', () => {
@@ -134,10 +135,10 @@ test('pós-ajuste: cilindros corrigidos vão ao nominal e a correção varia em 
   const { gap, errosGap } = s1.posAjuste;
   quase(gap.cilindros.map((c) => c.erro), [0, 0.1, 0, 0.1]);
   assert.equal(gap.cilindros[0].antes, -0.7);
-  const s5 = (rolo) => errosGap.find((p) => p.rolo === rolo).leituras[1];
-  quase([s5(19).erro, s5(22).erro, s5(26).erro], [0, 0.2 + 0.7 * (4 / 7), 0]);
-  assert.equal(s5(22).antes, 0.2);
-  assert.equal(errosGap.find((p) => p.rolo === 24).leituras[0].erro, null);
+  const s2 = (rolo) => errosGap.find((p) => p.rolo === rolo).leituras[0];
+  quase([s2(19).erro, s2(22).erro, s2(26).erro], [0, 0.2 + 0.7 * (4 / 7), 0]);
+  assert.equal(s2(22).antes, 0.2);
+  assert.equal(errosGap.find((p) => p.rolo === 24).leituras[1].erro, null);
 });
 
 test('pós-ajuste: a medição de exemplo cumpre a tolerância e a diferença máxima nos cilindros', () => {

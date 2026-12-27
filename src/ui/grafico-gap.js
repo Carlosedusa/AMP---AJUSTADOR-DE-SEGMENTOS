@@ -23,7 +23,7 @@ function desenharGraficoGap(cartao, equipamentos, tolerancia, aoAbrir) {
   const sensores = equipamentos[0].errosGap[0].leituras.map(({ sensor }) => {
     const cilindros = equipamentos[0].gap.cilindros.filter((c) => c.sensor === sensor);
     const { lado } = cilindros[0];
-    return { sensor, lado, cor: CORES_LADO[lado], cilindros: cilindros.map((c) => c.cilindro).join(' e ') };
+    return { sensor, lado, cor: CORES_LADO[lado], cilindros };
   });
   const pontos = equipamentos.flatMap((e) => e.errosGap.map((p) => ({ rolo: p.rolo, erros: p.leituras.map((l) => l.erro), antes: p.leituras.map((l) => l.antes ?? null), equipamento: e })));
   // Na simulação do pós-ajuste, a medição original aparece tracejada para comparação.
@@ -34,7 +34,7 @@ function desenharGraficoGap(cartao, equipamentos, tolerancia, aoAbrir) {
   const passo = maior > 3 ? Math.ceil(maior / 5) : 0.5;
   const topo = Math.ceil((maior * 1.03) / passo) * passo;
 
-  const titulo = d('h2', '', `Erro de gap por rolo${simulado ? ' depois do ajuste (simulado)' : ''}, sensores ${sensores.map((x) => x.sensor).join(' e ')}`);
+  const titulo = d('h2', '', `Erro de gap por rolo${simulado ? ' depois do ajuste (simulado)' : ''}, na linha dos cilindros`);
   const area = d('div', 'area-grafico');
   const legenda = d('div', 'legenda-sensores');
   cartao.replaceChildren(titulo, legenda, area);
@@ -46,7 +46,7 @@ function desenharGraficoGap(cartao, equipamentos, tolerancia, aoAbrir) {
   const y = (v) => m.t + ((topo - v) / (2 * topo)) * (A - m.t - m.b);
   const svg = s('svg', {
     viewBox: `0 0 ${L} ${A}`, width: L, height: A, tabindex: 0, role: 'img',
-    'aria-label': `Erro de gap dos sensores ${sensores.map((x) => x.sensor).join(' e ')} em cada rolo. Use as setas para percorrer os rolos e Enter para abrir o equipamento.`,
+    'aria-label': `Erro de gap na linha dos cilindros, em cada rolo. Use as setas para percorrer os rolos e Enter para abrir o equipamento.`,
   });
 
   // Faixas do Bender e dos segmentos
@@ -110,8 +110,9 @@ function desenharGraficoGap(cartao, equipamentos, tolerancia, aoAbrir) {
   svg.append(...grupos);
 
   // Legenda: passar o ponteiro ou o foco em um sensor destaca a linha dele.
-  sensores.forEach(({ sensor, lado, cor, cilindros }, n) => {
-    const b = d('button', '', `Sensor ${sensor} (cilindros ${cilindros}, lado ${lado})`);
+  const nomeDaLinha = (cilindros) => `${cilindros.length > 1 ? 'Cilindros' : 'Cilindro'} ${cilindros.map((c) => c.cilindro).join(' e ')}, lado ${cilindros[0].lado}`;
+  sensores.forEach(({ cor, cilindros }, n) => {
+    const b = d('button', '', nomeDaLinha(cilindros));
     b.style.setProperty('--cor', cor);
     const destacar = (sim) => grupos.forEach((g, k) => g.classList.toggle('apagado', sim && k !== n));
     b.addEventListener('mouseenter', () => destacar(true));
@@ -141,7 +142,9 @@ function desenharGraficoGap(cartao, equipamentos, tolerancia, aoAbrir) {
     cursor.setAttribute('x2', x(i));
     dica.replaceChildren(d('b', '', `Rolo ${p.rolo}, ${p.equipamento.nome}`), ...p.erros.map((v, n) => {
       const linha = d('div', v !== null && Math.abs(v) > tolerancia + 1e-9 ? 'fora' : '');
-      const nome = d('span', 'nome-sensor', `Sensor ${sensores[n].sensor}, ${sensores[n].lado}`);
+      // No rolo de entrada ou de saída, cita só o cilindro que fica nele.
+      const noRolo = p.equipamento.gap.cilindros.filter((c) => c.sensor === sensores[n].sensor && c.rolo === p.rolo);
+      const nome = d('span', 'nome-sensor', nomeDaLinha(noRolo.length ? noRolo : sensores[n].cilindros));
       nome.style.setProperty('--cor', sensores[n].cor);
       linha.append(nome, d('span', 'valor', simulado && v !== null ? `${comSinal(p.antes[n]).replace(' mm', '')} → ${comSinal(v)}` : comSinal(v)));
       return linha;
