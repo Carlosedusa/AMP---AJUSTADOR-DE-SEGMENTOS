@@ -21,7 +21,8 @@ function desvio(v, casas = 3) {
 const pct = (v) => (v === null ? '–' : `${fmt(v, 0)}%`);
 
 const erroGap = (c) => (c.erro === null ? semLeitura : `${desvio(c.erro, 2)} mm`);
-const LEGENDA_GAP = 'Erro de gap medido em cada cilindro: positivo é gap acima do nominal, negativo é abaixo. Em vermelho, os cilindros a corrigir.';
+const LEGENDA_GAP = 'Em vermelho, o erro de gap medido nos cilindros a corrigir: positivo é gap acima do nominal, negativo é abaixo.';
+const classeGap = (c) => (c.motivo ? 'fora' : c.erro === null ? 'sem-leitura' : 'ok');
 
 const contar = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
@@ -100,7 +101,7 @@ function motivoTexto(c, limites) {
 function detalheGap(e, limites) {
   const [s6, s1] = e.gap.diferencas;
   const celula = (c) =>
-    h('div', { class: `ponto ${c.motivo ? 'fora' : c.erro === null ? 'sem-leitura' : 'ok'}` },
+    h('div', { class: `ponto ${classeGap(c)}` },
       h('span', { class: 'local' }, `Cilindro ${c.cilindro}`),
       h('strong', {}, erroGap(c)),
       h('span', {}, motivoTexto(c, limites)),
@@ -186,7 +187,7 @@ function listaGap(eqs, limites, comSelecao) {
           tabela(
             ['Equipamento', 'Cilindro 1 (entrada)', 'Cilindro 2 (entrada)', 'Cilindro 3 (saída)', 'Cilindro 4 (saída)'],
             ajustar.map((e) => linhaDaLista(e, e.gap.cilindros.map((c) =>
-              h('td', { class: c.motivo ? 'fora' : c.erro === null ? 'sem-leitura' : '' }, h('b', {}, erroGap(c)))), comSelecao))),
+              h('td', { class: classeGap(c) }, h('b', {}, classeGap(c) === 'ok' ? '✓ OK' : erroGap(c)))), comSelecao))),
         ]
       : h('p', { class: 'legenda' }, 'Nenhum equipamento precisa de ajuste de gap.'),
     semValor.length ? h('p', { class: 'legenda' }, `Sem leitura, verificar em campo: ${semValor.join('; ')}.`) : null);

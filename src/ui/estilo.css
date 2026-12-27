@@ -106,6 +106,7 @@ thead th { position: sticky; top: 0; z-index: 1; background: var(--papel); font-
 td b { font-weight: 500; }
 td small { margin-left: 8px; }
 td.fora, td.fora b { color: var(--fora); font-weight: 600; }
+td.ok b { color: #1c7a3e; font-weight: 600; }
 td.sem-leitura { color: var(--tinta-2); font-style: italic; }
 tr.selecionado > * { background: #e4ecef; }
 .nome { border: 0; background: none; padding: 2px 0; font-size: 15px; }
