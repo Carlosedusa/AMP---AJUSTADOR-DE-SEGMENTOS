@@ -1,12 +1,12 @@
 'use strict';
 
-/* global desenharMaquina, ajustador */
+/* global desenharMaquina, Maquina3D, ajustador */
 
 const $ = (id) => document.getElementById(id);
-const POSICAO = { entrada: 'Entrada', saida: 'Saída' };
+const POSICAO = { entrada: 'entrada', saida: 'saída' };
 const LADO = { esquerdo: 'Lado esquerdo', direito: 'Lado direito' };
 
-const estado = { dados: null, aba: 'gap', selecionado: 0 };
+const estado = { dados: null, aba: 'gap', equipamento: null }; // equipamento: null = painel
 
 // ---------- formatação ----------
 const fmt = (v, casas) =>
@@ -20,9 +20,10 @@ function desvio(v, casas = 3) {
 }
 const pct = (v) => (v === null ? '–' : `${fmt(v, 0)}%`);
 
+const classeGap = (c) => (c.motivo ? 'fora' : c.erro === null ? 'sem-leitura' : 'ok');
 const erroGap = (c) => (c.erro === null ? semLeitura : `${desvio(c.erro, 2)} mm`);
 const LEGENDA_GAP = 'Em vermelho, o erro de gap medido nos cilindros a corrigir: positivo é gap acima do nominal, negativo é abaixo.';
-const classeGap = (c) => (c.motivo ? 'fora' : c.erro === null ? 'sem-leitura' : 'ok');
+const textoGap = (c) => (classeGap(c) === 'ok' ? '✓ OK' : erroGap(c));
 
 const contar = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
@@ -56,7 +57,6 @@ const VERIFICACOES = {
       if (n) return `${contar(n, 'cilindro', 'cilindros')} para ajustar`;
       return e.situacao.gap === 'ok' ? 'sem ajuste' : 'com posição sem leitura';
     },
-    detalhe: detalheGap,
     lista: listaGap,
   },
   alinhamento: {
@@ -70,7 +70,6 @@ const VERIFICACOES = {
       if (n) return contar(n, 'ponto fora da tolerância', 'pontos fora da tolerância');
       return e.situacao.alinhamento === 'ok' ? 'dentro da tolerância' : 'com posição sem leitura';
     },
-    detalhe: detalheAlinhamento,
     lista: listaAlinhamento,
   },
   travamento: {
@@ -84,68 +83,46 @@ const VERIFICACOES = {
       if (n) return `${contar(n, 'rolo', 'rolos')} para verificar em campo`;
       return e.situacao.travamento === 'ok' ? 'nenhum rolo acima do limite' : 'com rolo sem leitura';
     },
-    detalhe: detalheTravamento,
     lista: listaTravamento,
   },
 };
 
-const titulo = (e, complemento) =>
-  h('h2', {}, e.nome, h('small', {}, `Rolos ${e.entrada} a ${e.saida}. ${complemento}`));
-
 function motivoTexto(c, limites) {
-  if (c.motivo === 'tolerancia') return `Erro fora de ±${fmt(limites.toleranciaGap, 1)} mm`;
-  if (c.motivo === 'diferenca') return `Diferença acima de ${fmt(limites.diferencaEntradaSaida, 1)} mm`;
-  return c.erro === null ? 'Verificar em campo' : 'Dentro da tolerância';
-}
-
-function detalheGap(e, limites) {
-  const [s6, s1] = e.gap.diferencas;
-  const celula = (c) =>
-    h('div', { class: `ponto ${classeGap(c)}` },
-      h('span', { class: 'local' }, `Cilindro ${c.cilindro}`),
-      h('strong', {}, erroGap(c)),
-      h('span', {}, motivoTexto(c, limites)),
-      h('span', { class: 'leitura' },
-        `Sensor ${c.sensor}: `,
-        c.erro === null ? semLeitura.toLowerCase() : `gap medido ${fmt(c.medido, 2)}, nominal ${fmt(c.medido - c.erro, 2)}`));
-  const dif = (d) =>
-    h('div', { class: `ligacao${d.excedida ? ' excedida' : ''}` },
-      d.antes === null
-        ? 'Diferença entrada/saída não calculada'
-        : `Diferença entrada/saída ${fmt(d.antes, 3)} mm${d.excedida ? `, após ajuste ${fmt(d.depois, 3)}` : ''}`);
-  const [c1, c2, c3, c4] = e.gap.cilindros;
-  return [
-    titulo(e, VERIFICACOES.gap.descrever(e)[0].toUpperCase() + VERIFICACOES.gap.descrever(e).slice(1) + '.'),
-    h('div', { class: 'quadrante' },
-      h('span', { class: 'lado' }, `Entrada\nrolo ${e.entrada}`), celula(c1), celula(c2),
-      h('span'), dif(s6), dif(s1),
-      h('span', { class: 'lado' }, `Saída\nrolo ${e.saida}`), celula(c3), celula(c4)),
-  ];
+  if (c.motivo === 'tolerancia') return `Fora de ±${fmt(limites.toleranciaGap, 1)} mm`;
+  if (c.motivo === 'diferenca') return `Entrada e saída diferem mais de ${fmt(limites.diferencaEntradaSaida, 1)} mm`;
+  return c.erro === null ? 'Verificar em campo' : `Dentro da tolerância, erro de ${desvio(c.erro)} mm`;
 }
 
 const sentido = (p) => (p.erro === null ? 'Valor ausente na medição' : !p.fora ? 'Dentro da tolerância' : p.erro > 0 ? 'Rolo baixo' : 'Rolo alto');
 
-function detalheAlinhamento(e) {
-  const celula = (p) =>
-    h('div', { class: `ponto ${p.fora ? 'fora' : p.erro === null ? 'sem-leitura' : 'ok'}` },
-      h('span', { class: 'local' }, LADO[p.lado]),
-      h('strong', {}, p.erro === null ? semLeitura : `${desvio(p.erro)} mm`),
-      h('span', {}, sentido(p)));
-  const [ee, ed, se, sd] = e.alinhamento;
-  // O erro de passo depende dos dois rolos vizinhos, e as pontas da máquina só têm um.
-  const extremidade = e.alinhamento.some((p) => p.erro === null)
-    ? h('p', { class: 'nota' }, 'O erro de passo compara o rolo com os dois vizinhos. O primeiro e o último rolo da máquina não têm esse valor na medição.')
-    : null;
-  return [
-    titulo(e, 'Erro de passo em relação aos rolos vizinhos.'),
-    h('div', { class: 'quadrante' },
-      h('span', { class: 'lado' }, `Entrada\nrolo ${e.entrada}`), celula(ee), celula(ed),
-      h('span', { class: 'lado' }, `Saída\nrolo ${e.saida}`), celula(se), celula(sd)),
-    extremidade,
-  ];
+// ---------- tela do equipamento ----------
+const quadro = (classe, rotulo, valor, ...notas) =>
+  h('div', { class: `quadro ${classe}` }, h('small', {}, rotulo), h('b', {}, valor), notas.map((n) => h('small', {}, n)));
+
+function cartaoGap(e, limites) {
+  const [s6, s1] = e.gap.diferencas;
+  const dif = (d, par) => (d.antes === null ? `cilindros ${par}: não calculada` : `cilindros ${par}: ${fmt(d.antes, 3)} mm`);
+  return h('section', { class: 'cartao' },
+    h('h2', {}, 'Gap'),
+    h('div', { class: 'quadros' }, e.gap.cilindros.map((c) =>
+      quadro(classeGap(c), `Cilindro ${c.cilindro}, ${POSICAO[c.posicao]}, rolo ${c.rolo}`, textoGap(c), motivoTexto(c, limites),
+        c.erro === null ? `Sensor ${c.sensor}` : `Sensor ${c.sensor}: medido ${fmt(c.medido, 2)}, nominal ${fmt(c.medido - c.erro, 2)}`))),
+    h('p', { class: 'nota' }, `Diferença entre entrada e saída (limite ${fmt(limites.diferencaEntradaSaida, 1)} mm): ${dif(s6, '1 e 3')}; ${dif(s1, '2 e 4')}.`));
 }
 
-function detalheTravamento(e, limites) {
+function cartaoAlinhamento(e) {
+  return h('section', { class: 'cartao' },
+    h('h2', {}, 'Alinhamento'),
+    h('div', { class: 'quadros' }, e.alinhamento.map((p) =>
+      quadro(p.fora ? 'fora' : p.erro === null ? 'sem-leitura' : 'ok', `${p.posicao === 'entrada' ? 'Entrada' : 'Saída'}, lado ${p.lado}, rolo ${p.rolo}`,
+        p.erro === null ? semLeitura : `${desvio(p.erro)} mm`, sentido(p)))),
+    // O erro de passo depende dos dois rolos vizinhos, e as pontas da máquina só têm um.
+    e.alinhamento.some((p) => p.erro === null)
+      ? h('p', { class: 'nota' }, 'O erro de passo compara o rolo com os dois vizinhos. O primeiro e o último rolo da máquina não têm esse valor na medição.')
+      : null);
+}
+
+function cartaoTravamento(e, limites) {
   const rolos = [];
   for (let r = e.entrada; r <= e.saida; r++) rolos.push(r);
   const linha = (posicao, nome) =>
@@ -155,28 +132,26 @@ function detalheTravamento(e, limites) {
         return h('td', { class: x.verificar ? 'fora' : '' }, pct(x.maximo));
       }));
   const verificar = e.travamento.filter((r) => r.verificar);
-  return [
-    titulo(e, `Maior leitura dos 3 sensores. 0% gira livre, 100% está travado.`),
+  return h('section', { class: 'cartao' },
+    h('h2', {}, 'Travamento de rolo'),
     h('table', { class: 'rolos' },
       h('thead', {}, h('tr', {}, h('th', {}, 'Rolo'), rolos.map((r) => h('th', { scope: 'col' }, String(r))))),
       h('tbody', {}, linha('superior', 'Superior'), linha('inferior', 'Inferior'))),
     h('p', { class: verificar.length ? 'nota fora' : 'nota' },
       verificar.length
         ? `Verificar em campo: ${verificar.map((r) => `rolo ${r.rolo} ${r.posicao}`).join(', ')}.`
-        : `Nenhum rolo acima de ${fmt(limites.limiteTravamento, 0)}%.`),
-  ];
+        : `Nenhum rolo acima de ${fmt(limites.limiteTravamento, 0)}%. 0% gira livre, 100% está travado.`));
 }
 
 // ---------- listas ----------
-function linhaDaLista(e, celulas, comSelecao) {
-  const nome = comSelecao ? h('button', { class: 'nome', 'data-id': e.id, onclick: () => selecionar(e.id) }, e.nome) : e.nome;
-  return h('tr', { class: comSelecao && e.id === estado.selecionado ? 'selecionado' : '' },
-    h('th', { scope: 'row' }, nome), celulas);
+function linhaDaLista(e, celulas, comLink) {
+  const nome = comLink ? h('button', { class: 'nome', onclick: () => abrirEquipamento(e.id) }, e.nome) : e.nome;
+  return h('tr', {}, h('th', { scope: 'row' }, nome), celulas);
 }
 
 // Só entram na tabela os equipamentos a ajustar. Posições sem leitura não geram ajuste,
 // por isso são citadas à parte para não passarem despercebidas.
-function listaGap(eqs, limites, comSelecao) {
+function listaGap(eqs, limites, comLink) {
   const ajustar = eqs.filter((e) => e.situacao.gap === 'fora');
   const semValor = eqs.flatMap((e) =>
     e.gap.cilindros.filter((c) => c.erro === null).map((c) => `${e.nome}, cilindro ${c.cilindro}`));
@@ -187,21 +162,21 @@ function listaGap(eqs, limites, comSelecao) {
           tabela(
             ['Equipamento', 'Cilindro 1 (entrada)', 'Cilindro 2 (entrada)', 'Cilindro 3 (saída)', 'Cilindro 4 (saída)'],
             ajustar.map((e) => linhaDaLista(e, e.gap.cilindros.map((c) =>
-              h('td', { class: classeGap(c) }, h('b', {}, classeGap(c) === 'ok' ? '✓ OK' : erroGap(c)))), comSelecao))),
+              h('td', { class: classeGap(c) }, h('b', {}, textoGap(c)))), comLink))),
         ]
       : h('p', { class: 'legenda' }, 'Nenhum equipamento precisa de ajuste de gap.'),
     semValor.length ? h('p', { class: 'legenda' }, `Sem leitura, verificar em campo: ${semValor.join('; ')}.`) : null);
 }
 
-function listaAlinhamento(eqs, limites, comSelecao) {
+function listaAlinhamento(eqs, limites, comLink) {
   return tabela(
     ['Equipamento', 'Entrada, lado esquerdo', 'Entrada, lado direito', 'Saída, lado esquerdo', 'Saída, lado direito'],
     eqs.map((e) => linhaDaLista(e, e.alinhamento.map((p) =>
       h('td', { class: p.fora ? 'fora' : p.erro === null ? 'sem-leitura' : '' },
-        h('b', {}, desvio(p.erro)), p.fora ? h('small', {}, sentido(p).toLowerCase()) : null)), comSelecao)));
+        h('b', {}, desvio(p.erro)), p.fora ? h('small', {}, sentido(p).toLowerCase()) : null)), comLink)));
 }
 
-function listaTravamento(eqs, limites, comSelecao) {
+function listaTravamento(eqs, limites, comLink) {
   const maior = (e, posicao) => {
     const lidos = e.travamento.filter((r) => r.posicao === posicao && r.maximo !== null);
     if (!lidos.length) return h('td', { class: 'sem-leitura' }, semLeitura);
@@ -215,7 +190,7 @@ function listaTravamento(eqs, limites, comSelecao) {
       return linhaDaLista(e, [
         maior(e, 'superior'), maior(e, 'inferior'),
         h('td', { class: v.length ? 'fora' : '' }, v.length ? v.map((r) => `${r.rolo} ${r.posicao}`).join(', ') : 'Nenhum'),
-      ], comSelecao);
+      ], comLink);
     }));
 }
 
@@ -238,45 +213,112 @@ function dataDaMedicao(texto) {
   return `${dd(m[4])}/${dd(mes + 1)}/${m[6]} às ${dd(hora)}:${m[2]}`;
 }
 
-function desenhar() {
-  const { dados, aba, selecionado } = estado;
-  const eqs = dados?.equipamentos;
-  const v = VERIFICACOES[aba];
+const LV = { fora: 'fora', ok: 'ok', 'sem-leitura': 'vazio' };
 
-  $('btn-pdf').disabled = !eqs;
-  $('medicao').textContent = eqs ? descricaoDaMedicao() : 'Nenhuma medição aberta';
-  $('abas').hidden = !eqs;
-  $('abas').replaceChildren(...Object.entries(VERIFICACOES).map(([chave, x]) =>
-    h('button', { role: 'tab', 'aria-selected': String(chave === aba), onclick: () => { estado.aba = chave; desenhar(); } },
-      x.nome, eqs ? h('small', {}, x.resumo(eqs)) : null)));
-
-  desenharMaquina(
-    $('maquina'),
-    eqs
-      ? eqs.map((e) => ({ nome: e.nome, situacao: e.situacao[aba], descricao: v.descrever(e) }))
-      : Array.from({ length: 17 }, (_, i) => ({ nome: i ? `Segmento ${i}` : 'Bender', situacao: 'vazio', descricao: 'sem medição' })),
-    eqs ? selecionado : -1,
-    eqs ? selecionar : () => {},
-  );
-
-  $('detalhe').replaceChildren(...(eqs
-    ? v.detalhe(eqs[selecionado], dados.limites).filter(Boolean)
-    : [
-        h('h2', {}, 'Abra a medição do Roll Gap Checker'),
-        h('p', {}, 'Escolha o arquivo CSV exportado pelo software do SCM ou arraste-o para esta janela. O programa mostra os ajustes de gap, o alinhamento e os rolos com travamento.'),
-        h('button', { class: 'principal', onclick: abrir }, 'Abrir medição'),
-      ]));
-  $('lista').replaceChildren(...(eqs ? [v.lista(eqs, dados.limites, true)] : []));
+// Dados do desenho 3D, com as dicas que aparecem sob o ponteiro.
+function dadosDaMaquina() {
+  const eqs = estado.dados?.equipamentos;
+  if (!eqs) {
+    return Array.from({ length: 17 }, (_, i) => ({ lv: 'vazio', tip: i ? `Segmento ${i}` : 'Bender', rolls: Array.from({ length: i ? 7 : 16 }, () => ({ tip: '' })) }));
+  }
+  const v = VERIFICACOES[estado.aba];
+  return eqs.map((e) => ({
+    lv: LV[e.situacao[estado.aba]],
+    tip: `${e.nome}, rolos ${e.entrada} a ${e.saida}\n${v.nome}: ${v.descrever(e)}`,
+    cilindros: e.gap.cilindros.map((c) => ({ lv: LV[classeGap(c)], texto: textoGap(c), tip: `Cilindro ${c.cilindro}, ${POSICAO[c.posicao]}\n${motivoTexto(c, estado.dados.limites)}` })),
+    rolls: Array.from({ length: e.saida - e.entrada + 1 }, (_, k) => {
+      const r = e.entrada + k;
+      const t = (posicao) => pct(e.travamento.find((x) => x.rolo === r && x.posicao === posicao).maximo);
+      return { tip: `Rolo ${r}\nTravamento: superior ${t('superior')}, inferior ${t('inferior')}` };
+    }),
+  }));
 }
 
-function selecionar(id) {
-  const naMaquina = document.activeElement?.closest?.('.eq');
-  const naLista = document.activeElement?.classList.contains('nome');
-  estado.selecionado = id;
+function botoesDaVista(vistas) {
+  const animar = h('button', { class: 'btn', onclick: () => { Maquina3D.animar(!Maquina3D.animando()); rotular(); } });
+  const rotular = () => { animar.textContent = Maquina3D.animando() ? 'Pausar' : 'Animar'; };
+  rotular();
+  return {
+    rotular,
+    barra: h('div', { class: 'vistas' },
+      Object.entries(vistas).map(([chave, nome]) => h('button', { class: 'btn', onclick: () => Maquina3D.vista(chave) }, nome)),
+      animar, h('span', { class: 'nota' }, 'Arraste o desenho para girar.')),
+  };
+}
+
+const tela3D = () => h('canvas', { id: 'maq', role: 'img', 'aria-label': 'Máquina de lingotamento em 3D. Os mesmos valores estão nos quadros e na tabela.' });
+
+function painel() {
+  const { dados, aba } = estado;
+  const eqs = dados?.equipamentos;
+  const legenda = eqs && h('div', { class: 'legenda-maq' },
+    h('span', { class: 'fora' }, { gap: 'Ajustar', alinhamento: 'Fora da tolerância', travamento: 'Verificar em campo' }[aba]),
+    h('span', { class: 'ok' }, 'Normal'),
+    eqs.some((e) => e.situacao[aba] === 'sem-leitura') ? h('span', { class: 'vazio' }, 'Com posição sem leitura') : null);
+  const comeco = eqs ? null : h('div', { class: 'comeco' },
+    h('h2', {}, 'Nenhuma medição aberta'),
+    h('p', {}, 'Escolha o arquivo CSV exportado pelo software do Roll Gap Checker ou arraste-o para esta janela.'),
+    h('button', { class: 'btn primario', onclick: abrir }, 'Abrir medição'));
+  const com3D = Maquina3D.disponivel();
+  const botoes = com3D ? botoesDaVista({ inicial: 'Vista 3D', lateral: 'Lateral' }) : null;
+  const svg = com3D ? null : document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  $('tela').replaceChildren(
+    h('section', { class: 'cartao maquina' }, botoes?.barra ?? null, legenda ?? null, comeco, com3D ? tela3D() : svg),
+    ...(eqs ? [h('section', { class: 'cartao', id: 'lista' },
+      h('h2', {}, `${VERIFICACOES[aba].nome}: ${VERIFICACOES[aba].resumo(eqs)}`), VERIFICACOES[aba].lista(eqs, dados.limites, true))] : []),
+  );
+  if (com3D) return Maquina3D.mostrar(dadosDaMaquina(), { aoAbrir: (id) => eqs && abrirEquipamento(id), aoPausar: botoes.rotular });
+  svg.setAttribute('viewBox', '0 0 1200 400');
+  return desenharMaquina(svg, dadosDaMaquina().map((d, i) => ({
+    nome: i ? `Segmento ${i}` : 'Bender',
+    situacao: eqs ? eqs[i].situacao[aba] : 'vazio',
+    descricao: eqs ? VERIFICACOES[aba].descrever(eqs[i]) : 'sem medição',
+  })), -1, (id) => eqs && abrirEquipamento(id));
+}
+
+function telaDoEquipamento() {
+  const { equipamentos: eqs, limites } = estado.dados;
+  const e = eqs[estado.equipamento];
+  const escolha = h('select', { 'aria-label': 'Equipamento', onchange: (ev) => abrirEquipamento(Number(ev.target.value)) },
+    eqs.map((x) => h('option', { value: x.id }, x.nome)));
+  escolha.value = e.id;
+  const passo = (id, texto, nome) => {
+    const b = h('button', { class: 'btn', 'aria-label': nome, onclick: () => abrirEquipamento(id) }, texto);
+    b.disabled = !eqs[id];
+    return b;
+  };
+  const com3D = Maquina3D.disponivel();
+  const botoes = com3D ? botoesDaVista({ equip: 'Vista 3D', lateral: 'Lateral', frontal: 'Frontal', superior: 'Superior' }) : null;
+  $('tela').replaceChildren(
+    h('div', { class: 'navegacao' },
+      h('button', { class: 'btn', onclick: () => abrirEquipamento(null) }, '‹ Voltar ao painel'),
+      passo(e.id - 1, '‹', 'Equipamento anterior'), escolha, passo(e.id + 1, '›', 'Próximo equipamento'),
+      h('span', { class: 'nota' }, `Rolos ${e.entrada} a ${e.saida}`)),
+    cartaoGap(e, limites),
+    ...(com3D ? [h('section', { class: 'cartao maquina' }, h('h2', {}, `Modelo 3D, ${e.nome}`), botoes.barra, tela3D())] : []),
+    cartaoAlinhamento(e),
+    cartaoTravamento(e, limites),
+  );
+  if (com3D) Maquina3D.mostrar(dadosDaMaquina(), { unico: e.id, aoPausar: botoes.rotular });
+}
+
+function desenhar() {
+  const { dados, aba, equipamento } = estado;
+  const eqs = dados?.equipamentos;
+  $('dica').style.display = 'none';
+  $('btn-pdf').disabled = !eqs;
+  $('medicao').textContent = eqs ? descricaoDaMedicao() : '';
+  $('abas').hidden = !eqs;
+  $('abas').replaceChildren(...Object.entries(VERIFICACOES).map(([chave, x]) =>
+    h('button', { class: 'btn', 'aria-pressed': String(equipamento === null && chave === aba), onclick: () => { estado.aba = chave; abrirEquipamento(null); } }, x.nome)));
+  if (equipamento === null) painel();
+  else telaDoEquipamento();
+}
+
+function abrirEquipamento(id) {
+  estado.equipamento = id;
   desenhar();
-  // O redesenho recria os elementos; devolve o foco a quem usa o teclado.
-  if (naMaquina) document.querySelector(`.eq[data-id="${id}"]`).focus();
-  if (naLista) document.querySelector(`.nome[data-id="${id}"]`).focus();
+  window.scrollTo(0, 0);
 }
 
 function avisar(texto, erro = false) {
@@ -293,11 +335,9 @@ function receber(r) {
   desenhar();
 }
 
-const primeiroParaAjustar = (r) => r.equipamentos.find((e) => e.situacao.gap === 'fora')?.id ?? 0;
-
 async function abrir() {
   const r = await ajustador.abrir();
-  if (r && !r.erro) estado.selecionado = primeiroParaAjustar(r);
+  if (r && !r.erro) estado.equipamento = null;
   receber(r);
 }
 
@@ -308,7 +348,7 @@ function montarRelatorio() {
     h('section', {}, h('h2', {}, `${VERIFICACOES[chave].nome}: ${VERIFICACOES[chave].resumo(eqs)}`),
       h('p', {}, regra), VERIFICACOES[chave].lista(eqs, limites, false));
   $('relatorio').replaceChildren(
-    h('h1', {}, 'Ajuste de segmentos'),
+    h('div', { class: 'topo' }, h('img', { src: 'logo.png', alt: 'ArcelorMittal' }), h('h1', {}, 'Ajuste de segmentos')),
     h('p', {}, descricaoDaMedicao(), cabecalho.comentarios ? `. Comentário: ${cabecalho.comentarios}` : ''),
     secao('gap', `Tolerância de ±${fmt(limites.toleranciaGap, 2)} mm e diferença máxima de ${fmt(limites.diferencaEntradaSaida, 2)} mm entre entrada e saída. Cilindros 1 e 3 usam o sensor 6; cilindros 2 e 4 usam o sensor 1.`),
     secao('alinhamento', `Erro de passo em mm, com tolerância de ±${fmt(limites.toleranciaAlinhamento, 2)} mm. Valor positivo indica rolo baixo; negativo, rolo alto.`),
@@ -329,7 +369,7 @@ document.addEventListener('drop', async (e) => {
   const arquivo = e.dataTransfer.files[0];
   if (!arquivo) return;
   const r = await ajustador.abrirSolto(arquivo);
-  if (!r.erro) estado.selecionado = primeiroParaAjustar(r);
+  if (!r.erro) estado.equipamento = null;
   receber(r);
 });
 

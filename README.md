@@ -8,6 +8,10 @@ Programa para Windows que lê a medição do Roll Gap Checker (CSV do software S
 
 Funciona sem internet. A medição não sai do computador.
 
+## Telas
+
+O visual e o modelo 3D da máquina seguem o projeto Controle de Desgaste dos Segmentos. O painel mostra a máquina colorida pela verificação escolhida (gap, alinhamento ou travamento) e a tabela correspondente. Um clique em um equipamento abre a tela dele, com os quatro cilindros, o alinhamento e os rolos. Em computador sem suporte a 3D, o painel usa um desenho simples e a tela do equipamento aparece sem o modelo.
+
 ## Regras de cálculo
 
 **Gap** (seção `GAP ERROR`, linhas 149 a 282)
@@ -44,3 +48,5 @@ npm run instalador   # gera dist/Instalador-Ajustador-de-Segmentos-<versão>.exe
 `test/dados/medicao-ficticia.CSV` contém valores inventados. O repositório é público: não envie medições reais para ele.
 
 O GitHub Actions gera o instalador no Windows a cada envio, instala, testa o programa instalado e guarda o instalador em um rascunho da versão, na página Releases.
+
+Componentes de terceiros incluídos: three.js (MIT, em `src/ui/three.js`) e a fonte Exo 2 (c) The Exo 2 Project Authors (SIL Open Font License 1.1).

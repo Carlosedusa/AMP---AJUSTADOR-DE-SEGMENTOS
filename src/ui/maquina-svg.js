@@ -72,8 +72,8 @@ function desenharMaquina(svg, equipamentos, selecionado, aoSelecionar) {
     },
     el('title', {}, `${eq.nome}: ${eq.descricao}`),
     el('path', { d: tracado(pontos, 8), class: 'alvo' }),
-    el('path', { d: tracado(miolo, -13), class: 'quadro' }),
-    el('path', { d: tracado(miolo, 13), class: 'quadro' }),
+    el('path', { d: tracado(miolo, -13), class: 'chassi' }),
+    el('path', { d: tracado(miolo, 13), class: 'chassi' }),
     el('circle', { cx: lx, cy: ly, r: 12, class: 'marca' }),
     el('text', { x: lx, y: ly + 5, class: 'numero' }, i === 0 ? 'B' : String(i)));
     g.addEventListener('click', () => aoSelecionar(i));

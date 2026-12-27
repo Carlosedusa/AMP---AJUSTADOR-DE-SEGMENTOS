@@ -25,6 +25,12 @@ const { _electron } = require('playwright-core');
   // Só o Bender e o Segmento 9 têm ajuste de gap na medição fictícia.
   assert.equal(await janela.locator('#lista tbody tr').count(), 2);
   await janela.screenshot({ path: path.resolve(saida, 'tela.png') });
+  // Tela do equipamento, com ou sem 3D (o computador de teste pode não ter placa de vídeo).
+  await segmento9.locator('.nome').click();
+  assert.deepEqual(await janela.locator('.quadros').first().locator('b').allTextContents(), ['−0,56 mm', '✓ OK', '−0,52 mm', '+0,41 mm']);
+  await janela.screenshot({ path: path.resolve(saida, 'segmento.png') });
+  await janela.getByText('Voltar ao painel').click();
+  await segmento9.waitFor();
   await janela.click('#btn-pdf');
   await janela.locator('#aviso').getByText('Relatório salvo').waitFor();
   assert.ok(fs.statSync(pdf).size > 10000);
