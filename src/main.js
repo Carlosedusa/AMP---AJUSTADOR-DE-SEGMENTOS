@@ -80,7 +80,9 @@ ipcMain.handle('salvarPdf', async () => {
 app.whenReady().then(async () => {
   limites = await carregarLimites();
   Menu.setApplicationMenu(null);
-  session.defaultSession.setSpellCheckerEnabled(false); // evita baixar dicionários: o programa não usa a rede
+  // Evita baixar dicionários do corretor ortográfico: o programa não usa a rede.
+  session.defaultSession.setSpellCheckerLanguages([]);
+  session.defaultSession.setSpellCheckerEnabled(false);
   janela = new BrowserWindow({
     width: 1280,
     height: 860,

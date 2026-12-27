@@ -168,21 +168,28 @@ function detalheTravamento(e, limites) {
 
 // ---------- listas ----------
 function linhaDaLista(e, celulas, comSelecao) {
-  const nome = comSelecao ? h('button', { class: 'nome', onclick: () => selecionar(e.id) }, e.nome) : e.nome;
+  const nome = comSelecao ? h('button', { class: 'nome', 'data-id': e.id, onclick: () => selecionar(e.id) }, e.nome) : e.nome;
   return h('tr', { class: comSelecao && e.id === estado.selecionado ? 'selecionado' : '' },
     h('th', { scope: 'row' }, nome), celulas);
 }
 
+// Só entram na tabela os equipamentos a ajustar. Posições sem leitura não geram ajuste,
+// por isso são citadas à parte para não passarem despercebidas.
 function listaGap(eqs, limites, comSelecao) {
-  return tabela(
-    ['Equipamento', 'Cilindro 1 (entrada)', 'Cilindro 2 (entrada)', 'Cilindro 3 (saída)', 'Cilindro 4 (saída)', 'Dif. sensor 6', 'Dif. sensor 1'],
-    eqs.map((e) => linhaDaLista(e, [
-      e.gap.cilindros.map((c) =>
-        h('td', { class: c.motivo ? 'fora' : c.erro === null ? 'sem-leitura' : '' },
-          h('b', {}, erroGap(c)))),
-      e.gap.diferencas.map((d) =>
-        h('td', { class: d.excedida ? 'fora' : '' }, d.antes === null ? '–' : fmt(d.antes, 3))),
-    ], comSelecao)));
+  const ajustar = eqs.filter((e) => e.situacao.gap === 'fora');
+  const semValor = eqs.flatMap((e) =>
+    e.gap.cilindros.filter((c) => c.erro === null).map((c) => `${e.nome}, cilindro ${c.cilindro}`));
+  return h('div', {},
+    ajustar.length
+      ? [
+          h('p', { class: 'legenda' }, LEGENDA_GAP),
+          tabela(
+            ['Equipamento', 'Cilindro 1 (entrada)', 'Cilindro 2 (entrada)', 'Cilindro 3 (saída)', 'Cilindro 4 (saída)'],
+            ajustar.map((e) => linhaDaLista(e, e.gap.cilindros.map((c) =>
+              h('td', { class: c.motivo ? 'fora' : c.erro === null ? 'sem-leitura' : '' }, h('b', {}, erroGap(c)))), comSelecao))),
+        ]
+      : h('p', { class: 'legenda' }, 'Nenhum equipamento precisa de ajuste de gap.'),
+    semValor.length ? h('p', { class: 'legenda' }, `Sem leitura, verificar em campo: ${semValor.join('; ')}.`) : null);
 }
 
 function listaAlinhamento(eqs, limites, comSelecao) {
@@ -258,9 +265,7 @@ function desenhar() {
         h('p', {}, 'Escolha o arquivo CSV exportado pelo software do SCM ou arraste-o para esta janela. O programa mostra os ajustes de gap, o alinhamento e os rolos com travamento.'),
         h('button', { class: 'principal', onclick: abrir }, 'Abrir medição'),
       ]));
-  $('lista').replaceChildren(...(eqs
-    ? [aba === 'gap' ? h('p', { class: 'legenda' }, LEGENDA_GAP) : null, v.lista(eqs, dados.limites, true)].filter(Boolean)
-    : []));
+  $('lista').replaceChildren(...(eqs ? [v.lista(eqs, dados.limites, true)] : []));
 }
 
 function selecionar(id) {
@@ -270,7 +275,7 @@ function selecionar(id) {
   desenhar();
   // O redesenho recria os elementos; devolve o foco a quem usa o teclado.
   if (naMaquina) document.querySelector(`.eq[data-id="${id}"]`).focus();
-  if (naLista) document.querySelectorAll('.nome')[id].focus();
+  if (naLista) document.querySelector(`.nome[data-id="${id}"]`).focus();
 }
 
 function avisar(texto, erro = false) {
@@ -287,9 +292,11 @@ function receber(r) {
   desenhar();
 }
 
+const primeiroParaAjustar = (r) => r.equipamentos.find((e) => e.situacao.gap === 'fora')?.id ?? 0;
+
 async function abrir() {
   const r = await ajustador.abrir();
-  if (r && !r.erro) estado.selecionado = 0;
+  if (r && !r.erro) estado.selecionado = primeiroParaAjustar(r);
   receber(r);
 }
 
@@ -302,7 +309,7 @@ function montarRelatorio() {
   $('relatorio').replaceChildren(
     h('h1', {}, 'Ajuste de segmentos'),
     h('p', {}, descricaoDaMedicao(), cabecalho.comentarios ? `. Comentário: ${cabecalho.comentarios}` : ''),
-    secao('gap', `${LEGENDA_GAP} Tolerância de ±${fmt(limites.toleranciaGap, 2)} mm e diferença máxima de ${fmt(limites.diferencaEntradaSaida, 2)} mm entre entrada e saída. Cilindros 1 e 3 usam o sensor 6; cilindros 2 e 4 usam o sensor 1.`),
+    secao('gap', `Tolerância de ±${fmt(limites.toleranciaGap, 2)} mm e diferença máxima de ${fmt(limites.diferencaEntradaSaida, 2)} mm entre entrada e saída. Cilindros 1 e 3 usam o sensor 6; cilindros 2 e 4 usam o sensor 1.`),
     secao('alinhamento', `Erro de passo em mm, com tolerância de ±${fmt(limites.toleranciaAlinhamento, 2)} mm. Valor positivo indica rolo baixo; negativo, rolo alto.`),
     secao('travamento', `Verificar em campo os rolos acima de ${fmt(limites.limiteTravamento, 0)}%.`),
   );
@@ -321,7 +328,7 @@ document.addEventListener('drop', async (e) => {
   const arquivo = e.dataTransfer.files[0];
   if (!arquivo) return;
   const r = await ajustador.abrirSolto(arquivo);
-  if (!r.erro) estado.selecionado = 0;
+  if (!r.erro) estado.selecionado = primeiroParaAjustar(r);
   receber(r);
 });
 

@@ -137,6 +137,7 @@ dialog input { width: 70px; font: inherit; padding: 6px 8px; border: 1px solid v
   #relatorio section + section { break-before: page; }
   #relatorio section + section h2 { margin-top: 0; }
   #relatorio p { margin: 2px 0 6px; }
+  #relatorio .legenda { padding: 0; }
   #relatorio small { font-size: 10px; }
   #relatorio th, #relatorio td { padding: 4px 8px; }
   thead th { position: static; }

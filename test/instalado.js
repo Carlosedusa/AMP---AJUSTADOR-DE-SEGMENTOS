@@ -19,9 +19,11 @@ const { _electron } = require('playwright-core');
     dialog.showSaveDialog = async () => ({ canceled: false, filePath: destino });
   }, [csv, pdf]);
   await janela.click('#btn-abrir');
-  const segmento9 = janela.locator('#lista tbody tr').nth(9);
+  const segmento9 = janela.locator('#lista tbody tr').filter({ hasText: 'Segmento 9' });
   await segmento9.waitFor();
-  assert.match(await segmento9.textContent(), /^Segmento 9−0,56 mm−0,06 mm−0,52 mm\+0,41 mm/);
+  assert.match(await segmento9.textContent(), /^Segmento 9−0,56 mm−0,06 mm−0,52 mm\+0,41 mm$/);
+  // Só o Bender e o Segmento 9 têm ajuste de gap na medição fictícia.
+  assert.equal(await janela.locator('#lista tbody tr').count(), 2);
   await janela.screenshot({ path: path.resolve(saida, 'tela.png') });
   await janela.click('#btn-pdf');
   await janela.locator('#aviso').getByText('Relatório salvo').waitFor();
