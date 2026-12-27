@@ -16,12 +16,14 @@ O visual e o modelo 3D da máquina seguem o projeto Controle de Desgaste dos Seg
 
 **Gap** (seção `GAP ERROR`, linhas 149 a 282)
 
-| Cilindro | Posição | Sensor |
-|---|---|---|
-| 1 | Entrada | 6 |
-| 2 | Entrada | 1 |
-| 3 | Saída | 6 |
-| 4 | Saída | 1 |
+| Cilindro | Posição | Lado | Sensor |
+|---|---|---|---|
+| 1 | Entrada | Esquerdo | 6 |
+| 2 | Entrada | Direito | 1 |
+| 3 | Saída | Esquerdo | 6 |
+| 4 | Saída | Direito | 1 |
+
+Esquerdo e direito valem para quem olha no sentido de lingotamento, a partir do molde.
 
 1. Erro fora de ±0,5 mm: o cilindro volta ao gap nominal. A tabela e o relatório listam só os equipamentos que precisam de ajuste. Os cilindros a corrigir mostram em vermelho o erro medido com sinal (positivo é gap acima do nominal; negativo, abaixo), e os demais mostram "✓ OK".
 2. Em cada lado, os erros de entrada e saída não podem diferir mais de 0,4 mm depois do passo 1. Se diferirem, a ponta de maior erro também volta ao nominal; se ainda não bastar, a outra também.

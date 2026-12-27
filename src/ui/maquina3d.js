@@ -30,8 +30,8 @@ const P=(t,d,z)=>{const[x,y,nx,ny]=at(t);return [x+nx*d,y+ny*d,z]};
 function assento(t){const[x,y,nx,ny]=at(t);return new THREE.Matrix4().makeBasis(new THREE.Vector3(ny,-nx,0),new THREE.Vector3(-nx,-ny,0),new THREE.Vector3(0,0,1)).setPosition(x,y,0)}
 
 const CILINDROS=["1 · entrada","2 · entrada","3 · saída","4 · saída"];
-// centro de cada cilindro no molde (x = sentido do veio, z = largura)
-const centroCil=(bender,k)=>({x:(k<2?1:-1)*(bender?G.LB/2-31:G.L/2-16.5),z:(k%2?-1:1)*(G.W+(bender?27:17))});
+// centro de cada cilindro no molde (x = sentido do veio, z = largura; z negativo é o lado esquerdo de quem olha no sentido de lingotamento)
+const centroCil=(bender,k)=>({x:(k<2?1:-1)*(bender?G.LB/2-31:G.L/2-16.5),z:(k%2?1:-1)*(G.W+(bender?27:17))});
 
 // ---- peças ----
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -103,7 +103,7 @@ function moldeSegmento(){
   o.cil("cor2",[0,62,0],[0,67,0],13);o.parafusos("metal",0,67,0,11,10);o.cil("cor",[0,67,0],[0,85,0],9.5);o.anel("cor2",0,77,0,9.6,.9);
   o.cil("cor2",[0,85,0],[0,88,0],10.5);o.domo("cor",0,88,0,9.5,3.5);o.caixa("escuro",0,92,0,5,3,7);o.cil("metal",[0,92,3],[0,96,3],1.2,8);
   for(const[k,nome]of CILINDROS.entries()){
-    const sx=k<2?1:-1,sz=k%2?-1:1,x=sx*(hx-13),z=sz*(W+17);
+    const sx=k<2?1:-1,sz=k%2?1:-1,x=sx*(hx-13),z=sz*(W+17);
     o.parte("cilindro de fixação "+nome);
     o.caixa("cor",x,37,z-sz*3,23,17,23,2);o.caixa("cor2",x,45.5,z,25,3,25,1);o.parafusos("metal",x,47,z,13,8,"y",1.1);
     o.cil("cor2",[x,47,z],[x,50,z],14);o.cil("cor",[x,50,z],[x,78,z],12.6,28);o.anel("cor2",x,56,z,12.8,.9);o.anel("cor2",x,72,z,12.8,.9);
@@ -168,7 +168,7 @@ function moldeBender(){
     for(const[u,v]of[[x,48],[6,61]])o.cil("metal",[u,v,z*W],[u,v+4,z*W],3.4,8)}
   for(const z of[-12,-4,4])o.tubo("mangueira",[[-hx-1,30,z*3],[-hx-14,34,z*3],[-hx-14,52,z*2.4],[-hx+4,68,z*2.4],[-hx+18,62,z*2.4],[-hx+22,47,z*2]],1.3,9,true);
   for(const[k,nome]of CILINDROS.entries()){
-    const x=(k<2?1:-1)*(hx-28),sz=k%2?-1:1,z=sz*(W+27);
+    const x=(k<2?1:-1)*(hx-28),sz=k%2?1:-1,z=sz*(W+27);
     o.parte("cilindro de fixação "+nome);
     o.caixa("cor",x,37,sz*(W+22),23,15,21,2);o.caixa("cor2",x,45.5,z,27,3,27,1);o.parafusos("metal",x,47,z,14,8,"y",1.1);
     o.cil("cor2",[x,47,z],[x,51,z],14.5);o.cil("cor",[x,51,z],[x,80,z],13,28);o.anel("cor2",x,57,z,13.2,.9);o.anel("cor2",x,74,z,13.2,.9);
@@ -355,7 +355,7 @@ function enquadra(){
   });
   else{const{i,d,m}=maq.itens[0],M=assento(m);
     d.cilindros.forEach((c,k)=>{const{x:u,z}=centroCil(!i,k),[x0,y0]=proj(V(u,104,z).applyMatrix4(M).toArray());
-      poe({eq:i,x0,y0,x:x0,y:y0-34,nome:"CILINDRO "+(k+1),valor:c.texto,lv:c.lv,tip:c.tip},-12,118,52)});}
+      poe({eq:i,x0,y0,x:x0,y:y0-34,nome:c.nome,valor:c.texto,lv:c.lv,tip:c.tip},-12,118,52)});}
   if(mx>Mx){mx=my=0;Mx=900;My=500}
   const W=Mx-mx+28,H=My-my+28,larg=Math.max(300,cv.parentElement.clientWidth),escala=Math.min(larg/W,Math.max(400,innerHeight-(maq.unico==null?410:330))/H),alt=H*escala,
     dpr=Math.min(2.5,Math.max(1.6,window.devicePixelRatio||1),4096/larg); // desenha com mais pontos que a tela, para ficar nítido

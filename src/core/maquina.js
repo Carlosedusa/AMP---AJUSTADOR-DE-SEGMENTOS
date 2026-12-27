@@ -14,12 +14,13 @@ const EQUIPAMENTOS = FAIXAS.map(([entrada, saida], i) => ({
   saida,
 }));
 
+// Lado: de quem olha no sentido de lingotamento, a partir do molde (confirmado por Sá).
 // Cilindros de ajuste do gap e o sensor do Roll Gap Checker que representa cada um.
 const CILINDROS = [
-  { cilindro: 1, posicao: 'entrada', sensor: 6 },
-  { cilindro: 2, posicao: 'entrada', sensor: 1 },
-  { cilindro: 3, posicao: 'saida', sensor: 6 },
-  { cilindro: 4, posicao: 'saida', sensor: 1 },
+  { cilindro: 1, posicao: 'entrada', lado: 'esquerdo', sensor: 6 },
+  { cilindro: 2, posicao: 'entrada', lado: 'direito', sensor: 1 },
+  { cilindro: 3, posicao: 'saida', lado: 'esquerdo', sensor: 6 },
+  { cilindro: 4, posicao: 'saida', lado: 'direito', sensor: 1 },
 ];
 
 const LIMITES_PADRAO = {

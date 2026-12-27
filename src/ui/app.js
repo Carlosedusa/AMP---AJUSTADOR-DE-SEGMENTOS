@@ -23,6 +23,7 @@ const pct = (v) => (v === null ? '–' : `${fmt(v, 0)}%`);
 const classeGap = (c) => (c.motivo ? 'fora' : c.erro === null ? 'sem-leitura' : 'ok');
 const erroGap = (c) => (c.erro === null ? semLeitura : `${desvio(c.erro, 2)} mm`);
 const LEGENDA_GAP = 'Em vermelho, o erro de gap medido nos cilindros a corrigir: positivo é gap acima do nominal, negativo é abaixo.';
+const LADOS = 'Lados esquerdo e direito de quem olha no sentido de lingotamento.';
 const textoGap = (c) => (classeGap(c) === 'ok' ? '✓ OK' : erroGap(c));
 
 const contar = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -105,7 +106,7 @@ function cartaoGap(e, limites) {
   return h('section', { class: 'cartao' },
     h('h2', {}, 'Gap'),
     h('div', { class: 'quadros' }, e.gap.cilindros.map((c) =>
-      quadro(classeGap(c), `Cilindro ${c.cilindro}, ${POSICAO[c.posicao]}, rolo ${c.rolo}`, textoGap(c), motivoTexto(c, limites),
+      quadro(classeGap(c), `Cilindro ${c.cilindro}, ${POSICAO[c.posicao]}, lado ${c.lado}, rolo ${c.rolo}`, textoGap(c), motivoTexto(c, limites),
         c.erro === null ? `Sensor ${c.sensor}` : `Sensor ${c.sensor}: medido ${fmt(c.medido, 2)}, nominal ${fmt(c.medido - c.erro, 2)}`))),
     h('p', { class: 'nota' }, `Diferença entre entrada e saída (limite ${fmt(limites.diferencaEntradaSaida, 1)} mm): ${dif(s6, '1 e 3')}; ${dif(s1, '2 e 4')}.`));
 }
@@ -158,9 +159,9 @@ function listaGap(eqs, limites, comLink) {
   return h('div', {},
     ajustar.length
       ? [
-          h('p', { class: 'legenda' }, LEGENDA_GAP),
+          h('p', { class: 'legenda' }, `${LEGENDA_GAP} ${LADOS}`),
           tabela(
-            ['Equipamento', 'Cilindro 1 (entrada)', 'Cilindro 2 (entrada)', 'Cilindro 3 (saída)', 'Cilindro 4 (saída)'],
+            ['Equipamento', 'Cilindro 1 (entrada, esquerdo)', 'Cilindro 2 (entrada, direito)', 'Cilindro 3 (saída, esquerdo)', 'Cilindro 4 (saída, direito)'],
             ajustar.map((e) => linhaDaLista(e, e.gap.cilindros.map((c) =>
               h('td', { class: classeGap(c) }, h('b', {}, textoGap(c)))), comLink))),
         ]
@@ -169,11 +170,11 @@ function listaGap(eqs, limites, comLink) {
 }
 
 function listaAlinhamento(eqs, limites, comLink) {
-  return tabela(
+  return h('div', {}, h('p', { class: 'legenda' }, LADOS), tabela(
     ['Equipamento', 'Entrada, lado esquerdo', 'Entrada, lado direito', 'Saída, lado esquerdo', 'Saída, lado direito'],
     eqs.map((e) => linhaDaLista(e, e.alinhamento.map((p) =>
       h('td', { class: p.fora ? 'fora' : p.erro === null ? 'sem-leitura' : '' },
-        h('b', {}, desvio(p.erro)), p.fora ? h('small', {}, sentido(p).toLowerCase()) : null)), comLink)));
+        h('b', {}, desvio(p.erro)), p.fora ? h('small', {}, sentido(p).toLowerCase()) : null)), comLink))));
 }
 
 function listaTravamento(eqs, limites, comLink) {
@@ -225,7 +226,7 @@ function dadosDaMaquina() {
   return eqs.map((e) => ({
     lv: LV[e.situacao[estado.aba]],
     tip: `${e.nome}, rolos ${e.entrada} a ${e.saida}\n${v.nome}: ${v.descrever(e)}`,
-    cilindros: e.gap.cilindros.map((c) => ({ lv: LV[classeGap(c)], texto: textoGap(c), tip: `Cilindro ${c.cilindro}, ${POSICAO[c.posicao]}\n${motivoTexto(c, estado.dados.limites)}` })),
+    cilindros: e.gap.cilindros.map((c) => ({ lv: LV[classeGap(c)], nome: `CIL. ${c.cilindro} ${c.lado.toUpperCase()}`, texto: textoGap(c), tip: `Cilindro ${c.cilindro}, ${POSICAO[c.posicao]}, lado ${c.lado}\n${motivoTexto(c, estado.dados.limites)}` })),
     rolls: Array.from({ length: e.saida - e.entrada + 1 }, (_, k) => {
       const r = e.entrada + k;
       const t = (posicao) => pct(e.travamento.find((x) => x.rolo === r && x.posicao === posicao).maximo);
@@ -293,7 +294,7 @@ function telaDoEquipamento() {
     h('div', { class: 'navegacao' },
       h('button', { class: 'btn', onclick: () => abrirEquipamento(null) }, '‹ Voltar ao painel'),
       passo(e.id - 1, '‹', 'Equipamento anterior'), escolha, passo(e.id + 1, '›', 'Próximo equipamento'),
-      h('span', { class: 'nota' }, `Rolos ${e.entrada} a ${e.saida}`)),
+      h('span', { class: 'nota' }, `Rolos ${e.entrada} a ${e.saida}. ${LADOS}`)),
     cartaoGap(e, limites),
     ...(com3D ? [h('section', { class: 'cartao maquina' }, h('h2', {}, `Modelo 3D, ${e.nome}`), botoes.barra, tela3D())] : []),
     cartaoAlinhamento(e),
@@ -350,7 +351,7 @@ function montarRelatorio() {
   $('relatorio').replaceChildren(
     h('div', { class: 'topo' }, h('img', { src: 'logo.png', alt: 'ArcelorMittal' }), h('h1', {}, 'Ajuste de segmentos')),
     h('p', {}, descricaoDaMedicao(), cabecalho.comentarios ? `. Comentário: ${cabecalho.comentarios}` : ''),
-    secao('gap', `Tolerância de ±${fmt(limites.toleranciaGap, 2)} mm e diferença máxima de ${fmt(limites.diferencaEntradaSaida, 2)} mm entre entrada e saída. Cilindros 1 e 3 usam o sensor 6; cilindros 2 e 4 usam o sensor 1.`),
+    secao('gap', `Tolerância de ±${fmt(limites.toleranciaGap, 2)} mm e diferença máxima de ${fmt(limites.diferencaEntradaSaida, 2)} mm entre entrada e saída. Cilindros 1 e 3, lado esquerdo, usam o sensor 6; cilindros 2 e 4, lado direito, usam o sensor 1.`),
     secao('alinhamento', `Erro de passo em mm, com tolerância de ±${fmt(limites.toleranciaAlinhamento, 2)} mm. Valor positivo indica rolo baixo; negativo, rolo alto.`),
     secao('travamento', `Verificar em campo os rolos acima de ${fmt(limites.limiteTravamento, 0)}%.`),
   );

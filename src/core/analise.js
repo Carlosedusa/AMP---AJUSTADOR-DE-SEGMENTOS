@@ -18,13 +18,14 @@ const valorEm = (secao, rolo, coluna) => secao.get(rolo)?.[coluna] ?? null;
  *    para outro (conicidade).
  */
 function analisarGap(medicao, eq, limites) {
-  const cilindros = CILINDROS.map(({ cilindro, posicao, sensor }) => {
+  const cilindros = CILINDROS.map(({ cilindro, posicao, lado, sensor }) => {
     const rolo = eq[posicao];
     const erro = valorEm(medicao.erroGap, rolo, sensor - 1);
     const corrigir = erro !== null && excede(erro, limites.toleranciaGap);
     return {
       cilindro,
       posicao,
+      lado,
       sensor,
       rolo,
       medido: valorEm(medicao.gap, rolo, sensor - 1),
