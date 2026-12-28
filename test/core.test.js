@@ -200,3 +200,11 @@ test('limites inválidos voltam ao padrão', () => {
   assert.equal(normalizarLimites({ toleranciaGap: -1 }).toleranciaGap, 0.3);
   assert.equal(normalizarLimites({ limiteTravamento: 60 }).limiteTravamento, 60);
 });
+
+test('acréscimo de campo só no valor mostrado dos rolos 63, 69, 70 e 76', () => {
+  const eqs = analisar(medicao({ erroGap: { 63: erros(0.1, 0.4), 70: erros(-0.4, 0.74), 77: erros(0, 0.74) } }));
+  const [s7, s8, s9] = [7, 8, 9].map((i) => eqs[i].gap.cilindros);
+  quase([s7[0].campo, s8[0].campo, s8[1].campo, s9[0].campo], [0.62, 3.19, -2.85, 0.74]);
+  assert.equal(s7[1].campo, null); // dentro da tolerância: sem ajuste
+  quase([s8[0].erro, s8[0].ajuste, s8[1].ajuste], [0.74, -0.74, 0.4]); // o cálculo não muda
+});

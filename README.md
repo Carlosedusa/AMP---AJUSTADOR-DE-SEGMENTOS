@@ -30,6 +30,8 @@ Esquerdo e direito valem para quem olha no sentido de lingotamento, a partir do 
 1. Erro fora de ±0,30 mm: o cilindro volta ao gap nominal. A tabela e o relatório listam só os equipamentos que precisam de ajuste. Os cilindros a corrigir mostram em vermelho o erro medido com sinal (positivo é gap acima do nominal; negativo, abaixo), e os demais mostram "✓ OK".
 2. No mesmo equipamento, os erros de dois cilindros quaisquer não podem diferir mais de 0,30 mm: entrada com saída (1 e 3, 2 e 4), esquerdo com direito (1 e 2, 3 e 4) e diagonais (1 e 4, 2 e 3), já contando as correções. Enquanto algum par passar do limite, volta ao nominal o cilindro de maior erro entre os pares que passam.
 
+Nos rolos 63, 69, 70 e 76 (segmentos 7 e 8), o valor mostrado para ajustar o cilindro é o erro medido mais um acréscimo de campo de 0,22, 0,23, 2,45 e 0,36 mm, no mesmo sinal do erro (no rolo 70, +0,74 vira +3,19 e −0,40 vira −2,85). O acréscimo não entra no cálculo, na tolerância nem no gráfico, e não aparece em cilindro sem ajuste.
+
 A diferença é calculada com o erro, e não com o gap medido, porque o gap nominal muda ao longo da máquina (conicidade).
 
 **Alinhamento** (seções `LEFT` e `RIGHT STEP ERRORS`, a partir da linha 689): erro de passo dentro de ±0,5 mm, nos lados esquerdo e direito. Positivo indica rolo baixo; negativo, rolo alto. Os rolos 3 e 132 não têm esse valor na medição, porque o erro de passo depende dos dois rolos vizinhos.

@@ -23,9 +23,12 @@ const pct = (v) => (v === null ? '–' : `${fmt(v, 0)}%`);
 const classeGap = (c) => (c.motivo ? 'fora' : c.erro === null ? 'sem-leitura' : 'ok');
 const erroGap = (c) => (c.erro === null ? semLeitura : `${desvio(c.erro, 2)} mm`);
 const LEGENDA_GAP = 'Em vermelho, o erro de gap medido nos cilindros a corrigir: positivo é gap acima do nominal, negativo é abaixo.';
+// Nos rolos com acréscimo de campo, o valor a ajustar não é o erro medido: os dois são mostrados.
+const comAcrescimo = (c) => Boolean(c.motivo && c.acrescimo);
+const contaDoAcrescimo = (c) => `erro ${desvio(c.erro, 2)}, acréscimo ${desvio(c.acrescimo, 2)}`;
 const LADOS = 'Lados esquerdo e direito de quem olha no sentido de lingotamento.';
 // Na simulação do pós-ajuste (c.antes definido) interessa o valor que sobra, e não só o "✓ OK".
-const textoGap = (c) => (classeGap(c) === 'ok' && c.antes === undefined ? '✓ OK' : erroGap(c));
+const textoGap = (c) => (classeGap(c) === 'ok' && c.antes === undefined ? '✓ OK' : comAcrescimo(c) ? `${desvio(c.campo, 2)} mm` : erroGap(c));
 const NOTA_SIMULACAO = 'Valores simulados, não medidos. A estrutura do segmento é considerada rígida: entre os cilindros de entrada e saída, a correção varia em linha reta.';
 
 const contar = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -109,7 +112,7 @@ const notaAlinhamento = (p, limites) => (p.erro === null ? 'Valor ausente na med
 
 // ---------- tela do equipamento ----------
 const quadro = (classe, rotulo, valor, ...notas) =>
-  h('div', { class: `quadro ${classe}` }, h('small', {}, rotulo), h('b', {}, valor), notas.map((n) => h('small', {}, n)));
+  h('div', { class: `quadro ${classe}` }, h('small', {}, rotulo), h('b', {}, valor), notas.filter((n) => n !== null).map((n) => h('small', {}, n)));
 
 function cartaoGap(e, limites) {
   const dif = (d) => `${d.cilindros.join(' e ')}: ${d.antes === null ? 'não calculada' : `${fmt(d.antes, 3)} mm`}`;
@@ -117,7 +120,7 @@ function cartaoGap(e, limites) {
   return h('section', { class: 'cartao' },
     h('h2', {}, estado.pos ? 'Gap depois do ajuste (simulado)' : 'Gap'),
     h('div', { class: 'quadros' }, e.gap.cilindros.map((c) =>
-      quadro(classeGap(c), `Cilindro ${c.cilindro}, ${POSICAO[c.posicao]}, lado ${c.lado}, rolo ${c.rolo}`, textoGap(c), estado.pos ? correcao(c) : motivoTexto(c, limites),
+      quadro(classeGap(c), `Cilindro ${c.cilindro}, ${POSICAO[c.posicao]}, lado ${c.lado}, rolo ${c.rolo}`, textoGap(c), comAcrescimo(c) ? `Para o campo: ${contaDoAcrescimo(c)}` : null, estado.pos ? correcao(c) : motivoTexto(c, limites),
         c.erro === null ? `Sensor ${c.sensor}` : `Sensor ${c.sensor}: ${estado.pos ? 'previsto' : 'medido'} ${fmt(c.medido, 2)}, nominal ${fmt(c.medido - c.erro, 2)}`))),
     h('p', { class: 'nota' }, `Diferença ${estado.pos ? 'prevista' : 'medida'} entre cilindros (limite de ${fmt(limites.diferencaMaxima, 2)} mm). Entrada com saída: ${ee}; ${dd}. Esquerdo com direito: ${en}; ${sa}. Diagonais: ${d1}; ${d2}.`),
     estado.pos ? h('p', { class: 'nota' }, NOTA_SIMULACAO) : null);
@@ -170,14 +173,17 @@ function listaGap(eqs, limites, comLink) {
   const ajustar = eqs.filter((e) => e.situacao.gap === 'fora');
   const semValor = eqs.flatMap((e) =>
     e.gap.cilindros.filter((c) => c.erro === null).map((c) => `${e.nome}, cilindro ${c.cilindro}`));
+  const acrescidos = ajustar.flatMap((e) => e.gap.cilindros.filter(comAcrescimo));
+  const rolos = [...new Map(acrescidos.map((c) => [c.rolo, Math.abs(c.acrescimo)]))];
   return h('div', {},
     ajustar.length
       ? [
           h('p', { class: 'legenda' }, `${LEGENDA_GAP} ${LADOS}`),
+          rolos.length ? h('p', { class: 'legenda' }, `Valores com acréscimo para o campo, no mesmo sinal do erro: ${rolos.map(([rolo, v]) => `rolo ${rolo}, ${fmt(v, 2)} mm`).join('; ')}.`) : null,
           tabela(
             COLUNAS_GAP,
             ajustar.map((e) => linhaDaLista(e, e.gap.cilindros.map((c) =>
-              h('td', { class: classeGap(c) }, h('b', {}, textoGap(c)))), comLink))),
+              h('td', { class: classeGap(c) }, h('b', {}, textoGap(c)), comAcrescimo(c) ? h('small', {}, `erro ${desvio(c.erro, 2)}`) : null)), comLink))),
         ]
       : h('p', { class: 'legenda' }, 'Nenhum equipamento precisa de ajuste de gap.'),
     semValor.length ? h('p', { class: 'legenda' }, `Sem leitura, verificar em campo: ${semValor.join('; ')}.`) : null);

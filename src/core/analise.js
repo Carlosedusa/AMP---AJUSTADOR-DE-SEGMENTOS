@@ -1,6 +1,6 @@
 'use strict';
 
-const { EQUIPAMENTOS, CILINDROS, PARES_GAP, SENSORES_GAP, LIMITES_PADRAO } = require('./maquina');
+const { EQUIPAMENTOS, CILINDROS, PARES_GAP, SENSORES_GAP, ACRESCIMO_CAMPO, LIMITES_PADRAO } = require('./maquina');
 
 // Folga para arredondamento de ponto flutuante: um valor igual ao limite é aceito.
 const EPS = 1e-9;
@@ -58,6 +58,9 @@ function analisarGap(medicao, eq, limites) {
 
   for (const c of cilindros) {
     c.ajuste = c.erro === null ? null : c.motivo ? -c.erro : 0;
+    // Valor para o ajuste em campo: o erro medido mais o acréscimo do rolo, que segue o sinal do erro.
+    c.acrescimo = Math.sign(c.erro ?? 0) * (ACRESCIMO_CAMPO[c.rolo] ?? 0);
+    c.campo = c.motivo ? c.erro + c.acrescimo : null;
   }
   return { cilindros, diferencas };
 }

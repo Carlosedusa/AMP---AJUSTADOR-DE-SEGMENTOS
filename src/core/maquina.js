@@ -30,10 +30,14 @@ const LIMITES_PADRAO = {
   limiteTravamento: 80, // %
 };
 
+// Acréscimo de campo, em mm (definido por Sá): aumenta o valor a ajustar nestes rolos, no mesmo sinal do erro.
+// Entra só no valor mostrado para o ajuste, e não no cálculo do gap.
+const ACRESCIMO_CAMPO = { 63: 0.22, 69: 0.23, 70: 2.45, 76: 0.36 };
+
 // Sensores usados no gap, em ordem crescente.
 const SENSORES_GAP = [...new Set(CILINDROS.map((c) => c.sensor))].sort((a, b) => a - b);
 
 // Os quatro cilindros são comparados entre si: entrada com saída, esquerdo com direito e diagonais.
 const PARES_GAP = [[1, 3], [2, 4], [1, 2], [3, 4], [1, 4], [2, 3]];
 
-module.exports = { EQUIPAMENTOS, CILINDROS, PARES_GAP, SENSORES_GAP, LIMITES_PADRAO };
+module.exports = { EQUIPAMENTOS, CILINDROS, PARES_GAP, SENSORES_GAP, ACRESCIMO_CAMPO, LIMITES_PADRAO };
