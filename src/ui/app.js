@@ -208,7 +208,7 @@ function listaAlinhamento(eqs, limites, comLink) {
     ['Equipamento', 'Entrada, lado esquerdo', 'Entrada, lado direito', 'Saída, lado esquerdo', 'Saída, lado direito'],
     eqs.map((e) => linhaDaLista(e, e.alinhamento.map((p) =>
       h('td', { class: p.fora ? 'fora' : p.erro === null ? 'sem-leitura' : 'ok' },
-        h('b', {}, p.fora ? `${desvio(p.erro)} mm` : p.erro === null ? semLeitura : '✓ OK'), p.fora ? h('small', {}, sentido(p).toLowerCase()) : null)), comLink))));
+        h('b', {}, p.fora ? `${desvio(p.erro)} mm` : p.erro === null ? semLeitura : '✓ OK'))), comLink))));
 }
 
 function listaTravamento(eqs, limites, comLink) {

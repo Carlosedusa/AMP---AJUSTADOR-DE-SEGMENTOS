@@ -47,7 +47,7 @@ const { _electron } = require('playwright-core');
   // Alinhamento: um gráfico por lado e, na tabela, só as medidas fora do limite.
   await janela.getByRole('button', { name: 'Alinhamento', exact: true }).click();
   assert.equal(await janela.locator('#grafico-passo-esquerdo .sensor, #grafico-passo-direito .sensor').count(), 2);
-  assert.match(await janela.locator('#lista tbody tr').nth(1).textContent(), /^Segmento 1\+0,740 mmrolo baixo✓ OK✓ OK−0,630 mmrolo alto$/);
+  assert.match(await janela.locator('#lista tbody tr').nth(1).textContent(), /^Segmento 1\+0,740 mm✓ OK✓ OK−0,630 mm$/);
   await janela.screenshot({ path: path.resolve(saida, 'alinhamento.png') });
   await janela.click('#btn-pdf');
   await janela.locator('#aviso').getByText('Relatório salvo').waitFor();
