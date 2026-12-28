@@ -49,6 +49,11 @@ const { _electron } = require('playwright-core');
   assert.equal(await janela.locator('#grafico-passo-esquerdo .sensor, #grafico-passo-direito .sensor').count(), 2);
   assert.match(await janela.locator('#lista tbody tr').nth(1).textContent(), /^Segmento 1\+0,740 mm✓ OK✓ OK−0,630 mm$/);
   await janela.screenshot({ path: path.resolve(saida, 'alinhamento.png') });
+  // Travamento: gráfico dos seis sensores no lugar da tabela.
+  await janela.getByRole('button', { name: 'Travamento de rolo' }).click();
+  assert.equal(await janela.locator('#grafico-travamento .sensor').count(), 6);
+  assert.equal(await janela.locator('#tela table').count(), 0);
+  assert.match(await janela.locator('#lista .destaque').textContent(), /rolo 49 inferior \(Segmento 5, 85%\).*rolo 61 superior \(Segmento 6, 92%\)/);
   await janela.click('#btn-pdf');
   await janela.locator('#aviso').getByText('Relatório salvo').waitFor();
   assert.ok(fs.statSync(pdf).size > 10000);

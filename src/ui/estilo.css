@@ -108,6 +108,7 @@ main { padding: 12px 14px; }
 .sensor path { fill: none; stroke: var(--cor); stroke-width: 2; stroke-linejoin: round; }
 .sensor path.antes { stroke-width: 1.2; stroke-dasharray: 4 3; opacity: .55; }
 .sensor circle { fill: var(--cor); }
+.sensor.tracejada path { stroke-dasharray: 5 3; }
 .sensor circle.fora { fill: var(--fora); }
 .sensor.apagado { opacity: .12; }
 .legenda-sensores { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-bottom: 10px; font-size: 13px; color: var(--tinta-2); }

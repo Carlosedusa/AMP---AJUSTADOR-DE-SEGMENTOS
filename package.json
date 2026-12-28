@@ -1,7 +1,7 @@
 {
   "name": "ajustador-de-segmentos",
   "productName": "Ajustador de Segmentos",
-  "version": "1.9.1",
+  "version": "1.10.0",
   "description": "Ajuste de gap, alinhamento e travamento de rolos da máquina de lingotamento contínuo",
   "author": "Cruz Engenharia e Projetos Ltda.",
   "private": true,

@@ -177,6 +177,13 @@ test('travamento: indica rolo superior ou inferior só acima de 80 %', () => {
   assert.deepEqual(s1.travamento.filter((r) => r.verificar).map((r) => [r.rolo, r.posicao]), [[21, 'inferior']]);
 });
 
+test('o gráfico de travamento recebe os três sensores dos rolos superiores e inferiores', () => {
+  const pontos = analisar(lerMedicao(csv)).flatMap((e) => e.rotacoes);
+  assert.deepEqual(pontos.map((p) => p.rolo), Array.from({ length: 130 }, (_, i) => i + 3));
+  assert.equal(pontos.find((p) => p.rolo === 49).inferior[1], 85);
+  assert.equal(pontos.find((p) => p.rolo === 61).superior[2], 92);
+});
+
 test('limite de diferença gravado por versão antiga não vale para a regra nova', () => {
   assert.equal(normalizarLimites({ diferencaEntradaSaida: 0.4 }).diferencaMaxima, 0.3);
 });

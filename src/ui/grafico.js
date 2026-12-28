@@ -49,10 +49,43 @@ function desenharGraficoPasso(cartao, equipamentos, lado, tolerancia, aoAbrir) {
   }, aoAbrir);
 }
 
+// Sensores de rotação do Roll Gap Checker, da esquerda para a direita, com o número que têm no SCM.
+const SENSORES_ROTACAO = [
+  { posicao: 'superior', indice: 0, sensor: 37, cor: '#3987e5' },
+  { posicao: 'superior', indice: 1, sensor: 38, cor: '#d95926' },
+  { posicao: 'superior', indice: 2, sensor: 39, cor: '#199e70' },
+  { posicao: 'inferior', indice: 0, sensor: 34, cor: '#c98500' },
+  { posicao: 'inferior', indice: 1, sensor: 35, cor: '#d55181' },
+  { posicao: 'inferior', indice: 2, sensor: 36, cor: '#9085e9' },
+];
+
+// Travamento em %, com uma linha para cada sensor. Rolos inferiores em linha tracejada.
+function desenharGraficoTravamento(cartao, equipamentos, limite, aoAbrir) {
+  desenharGrafico(cartao, equipamentos, {
+    titulo: 'Travamento por rolo',
+    eixo: 'Travamento (%)',
+    tolerancia: limite,
+    altura: 420,
+    porcento: true,
+    marcarFora: true,
+    linhas: SENSORES_ROTACAO.map(({ posicao, indice, sensor, cor }) => ({
+      cor,
+      nome: `Rolo ${posicao}, ${['esquerda', 'centro', 'direita'][indice]} (sensor ${sensor})`,
+      tracejada: posicao === 'inferior',
+    })),
+    pontos: equipamentos.flatMap((e) => e.rotacoes.map((p) => ({
+      rolo: p.rolo,
+      equipamento: e,
+      erros: SENSORES_ROTACAO.map(({ posicao, indice }) => p[posicao][indice]),
+    }))),
+  }, aoAbrir);
+}
+
 /**
- * linhas: [{ cor, nome, nomeNoRolo? }]; pontos: [{ rolo, equipamento, erros, antes? }], com um erro por linha.
+ * linhas: [{ cor, nome, nomeNoRolo?, tracejada? }]; pontos: [{ rolo, equipamento, erros, antes? }], com um erro por linha.
+ * porcento: escala de 0 a 100 %, com limite só acima; senão, erro em mm com escala simétrica.
  */
-function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, tolerancia, altura: A, escalaMinima = 0, marcarFora = false, linhas, pontos }, aoAbrir) {
+function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, tolerancia, altura: A, escalaMinima = 0, marcarFora = false, porcento = false, linhas, pontos }, aoAbrir) {
   const simulado = Boolean(pontos[0].antes);
   const NS_SVG = 'http://www.w3.org/2000/svg';
   const s = (nome, atributos, texto) => {
@@ -68,13 +101,14 @@ function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, to
     return e;
   };
   const num = (v, casas) => v.toFixed(casas).replace('.', ',').replace('-', '−');
-  const comSinal = (v) => (v === null ? 'sem leitura' : `${v > 0 ? '+' : ''}${num(v, 2)} mm`);
+  const comSinal = (v) => (v !== null && porcento ? `${num(v, 0)}%` : v === null ? 'sem leitura' : `${v > 0 ? '+' : ''}${num(v, 2)} mm`);
 
   const lidos = pontos.flatMap((p) => [...p.erros, ...(p.antes ?? [])]).filter((v) => v !== null);
   // Escala simétrica, com folga, em passos de 0,5 mm (ou 1 mm, se a medição tiver erros grandes).
   const maior = Math.max(tolerancia, 1, escalaMinima, ...lidos.map(Math.abs));
-  const passo = maior > 3 ? Math.ceil(maior / 5) : 0.5;
-  const topo = Math.ceil((maior * 1.03) / passo) * passo;
+  const passo = porcento ? 10 : maior > 3 ? Math.ceil(maior / 5) : 0.5;
+  const topo = porcento ? 100 : Math.ceil((maior * 1.03) / passo) * passo;
+  const base = porcento ? 0 : -topo;
   const fora = (v) => v !== null && Math.abs(v) > tolerancia + 1e-9;
 
   const titulo = d('h2', '', nomeDoGrafico);
@@ -85,7 +119,7 @@ function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, to
   const m = { e: 58, d: 48, t: 26, b: 46 };
   const largura = (L - m.e - m.d) / pontos.length;
   const x = (i) => m.e + (i + 0.5) * largura;
-  const y = (v) => m.t + ((topo - v) / (2 * topo)) * (A - m.t - m.b);
+  const y = (v) => m.t + ((topo - v) / (topo - base)) * (A - m.t - m.b);
   const svg = s('svg', {
     viewBox: `0 0 ${L} ${A}`, width: L, height: A, tabindex: 0, role: 'img',
     'aria-label': `${nomeDoGrafico}. Use as setas para percorrer os rolos e Enter para abrir o equipamento.`,
@@ -101,11 +135,11 @@ function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, to
   });
 
   // Grade e escala
-  for (let k = -Math.round(topo / passo); k <= Math.round(topo / passo); k++) {
+  for (let k = Math.round(base / passo); k <= Math.round(topo / passo); k++) {
     const v = k * passo;
     svg.append(
       s('line', { class: k ? 'grade' : 'zero', x1: m.e, x2: L - m.d, y1: y(v), y2: y(v) }),
-      s('text', { class: 'escala', x: m.e - 8, y: y(v) + 4 }, `${v > 0 ? '+' : ''}${num(v, Number.isInteger(passo) ? 0 : 1)}`));
+      s('text', { class: 'escala', x: m.e - 8, y: y(v) + 4 }, `${v > 0 && !porcento ? '+' : ''}${num(v, Number.isInteger(passo) ? 0 : 1)}`));
   }
   const meio = (m.t + A - m.b) / 2;
   svg.append(
@@ -118,7 +152,7 @@ function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, to
 
   // Área entre as linhas; rolo sem nenhuma leitura interrompe a área.
   const extremos = pontos.map((p) => p.erros.filter((v) => v !== null)).map((v) => (v.length ? [Math.min(...v), Math.max(...v)] : null));
-  for (let i = 0; linhas.length > 1 && i < extremos.length; i++) {
+  for (let i = 0; linhas.length === 2 && i < extremos.length; i++) {
     if (!extremos[i]) continue;
     let f = i;
     while (extremos[f + 1]) f++;
@@ -132,15 +166,15 @@ function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, to
     i = f;
   }
 
-  for (const v of [tolerancia, -tolerancia]) {
+  for (const v of porcento ? [tolerancia] : [tolerancia, -tolerancia]) {
     svg.append(
       s('line', { class: 'limite', x1: m.e, x2: L - m.d, y1: y(v), y2: y(v) }),
-      s('text', { class: 'limite-valor', x: L - m.d + 6, y: y(v) + 4 }, `${v > 0 ? '+' : ''}${num(v, 2)}`));
+      s('text', { class: 'limite-valor', x: L - m.d + 6, y: y(v) + 4 }, porcento ? `${num(v, 0)}%` : `${v > 0 ? '+' : ''}${num(v, 2)}`));
   }
 
   // Linhas do gráfico. Sem leitura, a linha é interrompida.
-  const grupos = linhas.map(({ cor }, n) => {
-    const g = s('g', { class: 'sensor' });
+  const grupos = linhas.map(({ cor, tracejada }, n) => {
+    const g = s('g', { class: tracejada ? 'sensor tracejada' : 'sensor' });
     g.style.setProperty('--cor', cor);
     const caminho = (valores) => valores.map((v, i) => (v === null ? '' : `${i && valores[i - 1] !== null ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`)).join('');
     const valores = pontos.map((p) => p.erros[n]);
@@ -163,7 +197,7 @@ function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, to
     legenda.append(b);
   });
   if (simulado) legenda.append(d('span', 'marca-antes', 'Tracejado: medição, antes do ajuste'));
-  legenda.append(d('span', 'marca-limite', `Tolerância de ±${num(tolerancia, 2)} mm`));
+  legenda.append(d('span', 'marca-limite', porcento ? `Limite de ${num(tolerancia, 0)}%` : `Tolerância de ±${num(tolerancia, 2)} mm`));
 
   // Leitura do rolo sob o ponteiro
   const cursor = s('line', { class: 'cursor', y1: m.t, y2: A - m.b, x1: 0, x2: 0 });

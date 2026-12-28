@@ -1,6 +1,6 @@
 'use strict';
 
-/* global desenharGraficoGap, desenharGraficoPasso, desenharMaquina, Maquina3D, ajustador */
+/* global desenharGraficoGap, desenharGraficoPasso, desenharGraficoTravamento, desenharMaquina, Maquina3D, ajustador */
 
 const $ = (id) => document.getElementById(id);
 const POSICAO = { entrada: 'entrada', saida: 'saída' };
@@ -211,6 +211,17 @@ function listaAlinhamento(eqs, limites, comLink) {
         h('b', {}, p.fora ? `${desvio(p.erro)} mm` : p.erro === null ? semLeitura : '✓ OK'))), comLink))));
 }
 
+// Na tela, o gráfico substitui a tabela; os rolos a verificar são citados acima dele.
+function rolosAVerificar(eqs) {
+  const citar = (filtro, texto) => eqs.flatMap((e) => e.travamento.filter(filtro).map((r) => `rolo ${r.rolo} ${r.posicao} (${texto(r, e)})`)).join('; ');
+  const verificar = citar((r) => r.verificar, (r, e) => `${e.nome}, ${pct(r.maximo)}`);
+  const semValor = citar((r) => r.maximo === null, (r, e) => e.nome);
+  return h('div', {},
+    verificar ? h('p', { class: 'destaque' }, `Verificar em campo: ${verificar}.`) : null,
+    semValor ? h('p', { class: 'legenda' }, `Sem leitura: ${semValor}.`) : null);
+}
+
+// Tabela do relatório PDF.
 function listaTravamento(eqs, limites, comLink) {
   const maior = (e, posicao) => {
     const lidos = e.travamento.filter((r) => r.posicao === posicao && r.maximo !== null);
@@ -289,6 +300,8 @@ const FAIXA_DO_GRAFICO = 0.5;
 function graficos() {
   const cartao = $('grafico-gap');
   if (cartao) desenharGraficoGap(cartao, emTela(), FAIXA_DO_GRAFICO, abrirEquipamento);
+  const travamento = $('grafico-travamento');
+  if (travamento) desenharGraficoTravamento(travamento, estado.dados.equipamentos, estado.dados.limites.limiteTravamento, abrirEquipamento);
   for (const lado of ['esquerdo', 'direito']) {
     const passo = $(`grafico-passo-${lado}`);
     if (passo) desenharGraficoPasso(passo, estado.dados.equipamentos, lado, estado.dados.limites.toleranciaAlinhamento, abrirEquipamento);
@@ -317,7 +330,8 @@ function painel() {
     ...(eqs && aba === 'alinhamento' ? ['esquerdo', 'direito'].map((lado) => h('section', { class: 'cartao', id: `grafico-passo-${lado}` })) : []),
     ...(eqs ? [h('section', { class: 'cartao', id: 'lista' },
       h('h2', {}, simulado ? 'Gap depois do ajuste (simulado)' : `${VERIFICACOES[aba].nome}: ${VERIFICACOES[aba].resumo(eqs)}`),
-      simulado ? listaPosAjuste(eqs, dados.limites) : VERIFICACOES[aba].lista(eqs, dados.limites, true))] : []),
+      aba === 'travamento' ? rolosAVerificar(eqs) : simulado ? listaPosAjuste(eqs, dados.limites) : VERIFICACOES[aba].lista(eqs, dados.limites, true))] : []),
+    ...(eqs && aba === 'travamento' ? [h('section', { class: 'cartao', id: 'grafico-travamento' })] : []),
   );
   graficos();
   if (com3D) return Maquina3D.mostrar(dadosDaMaquina(), { aoAbrir: (id) => eqs && abrirEquipamento(id), aoPausar: botoes.rotular });

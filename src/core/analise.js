@@ -116,6 +116,16 @@ function passosPorRolo(medicao, eq) {
   }));
 }
 
+// Leituras dos três sensores de rotação em cada rolo, da esquerda para a direita, para o gráfico; null = sem leitura.
+function rotacoesPorRolo(medicao, eq) {
+  const leituras = (secao, rolo) => [0, 1, 2].map((i) => valorEm(medicao[secao], rolo, i));
+  return Array.from({ length: eq.saida - eq.entrada + 1 }, (_, i) => ({
+    rolo: eq.entrada + i,
+    superior: leituras('rotacaoInterna', eq.entrada + i),
+    inferior: leituras('rotacaoExterna', eq.entrada + i),
+  }));
+}
+
 /**
  * Gap estimado depois dos ajustes, com a mesma forma de { gap, errosGap }.
  * A estrutura superior é tratada como rígida: em cada lado, a correção do erro varia em linha
@@ -166,6 +176,7 @@ function analisar(medicao, limites = LIMITES_PADRAO) {
       alinhamento,
       passos: passosPorRolo(medicao, eq),
       travamento,
+      rotacoes: rotacoesPorRolo(medicao, eq),
       situacao: {
         gap: situacao(gap.cilindros.some((c) => c.motivo), gap.cilindros.some((c) => c.erro === null)),
         alinhamento: situacao(alinhamento.some((p) => p.fora), alinhamento.some((p) => p.erro === null)),
