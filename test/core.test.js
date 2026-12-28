@@ -164,6 +164,14 @@ test('alinhamento: aponta lado e posição, só na entrada e na saída', () => {
     [['entrada', 'esquerdo', 19], ['saida', 'direito', 26]]);
 });
 
+test('os gráficos de alinhamento recebem os dois lados dos rolos 3 a 132', () => {
+  const pontos = analisar(lerMedicao(csv)).flatMap((e) => e.passos);
+  assert.deepEqual(pontos.map((p) => p.rolo), Array.from({ length: 130 }, (_, i) => i + 3));
+  assert.equal(pontos.find((p) => p.rolo === 19).esquerdo, 0.74);
+  assert.equal(pontos.find((p) => p.rolo === 26).direito, -0.63);
+  assert.equal(pontos.find((p) => p.rolo === 132).esquerdo, null);
+});
+
 test('travamento: indica rolo superior ou inferior só acima de 80 %', () => {
   const [, s1] = analisar(medicao({ rotacaoInterna: { 20: [0, 80, 0] }, rotacaoExterna: { 21: [0, null, 80.1] } }));
   assert.deepEqual(s1.travamento.filter((r) => r.verificar).map((r) => [r.rolo, r.posicao]), [[21, 'inferior']]);

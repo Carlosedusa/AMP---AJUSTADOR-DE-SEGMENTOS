@@ -107,6 +107,15 @@ function errosPorRolo(medicao, eq) {
   }));
 }
 
+// Erro de passo dos dois lados em cada rolo, para os gráficos; null = sem leitura.
+function passosPorRolo(medicao, eq) {
+  return Array.from({ length: eq.saida - eq.entrada + 1 }, (_, i) => ({
+    rolo: eq.entrada + i,
+    esquerdo: valorEm(medicao.passoEsquerdo, eq.entrada + i, 0),
+    direito: valorEm(medicao.passoDireito, eq.entrada + i, 0),
+  }));
+}
+
 /**
  * Gap estimado depois dos ajustes, com a mesma forma de { gap, errosGap }.
  * A estrutura superior é tratada como rígida: em cada lado, a correção do erro varia em linha
@@ -155,6 +164,7 @@ function analisar(medicao, limites = LIMITES_PADRAO) {
       gap,
       posAjuste: simularAjuste(eq, gap, errosGap),
       alinhamento,
+      passos: passosPorRolo(medicao, eq),
       travamento,
       situacao: {
         gap: situacao(gap.cilindros.some((c) => c.motivo), gap.cilindros.some((c) => c.erro === null)),

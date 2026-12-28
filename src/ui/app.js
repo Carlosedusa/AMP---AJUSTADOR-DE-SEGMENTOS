@@ -1,6 +1,6 @@
 'use strict';
 
-/* global desenharGraficoGap, desenharMaquina, Maquina3D, ajustador */
+/* global desenharGraficoGap, desenharGraficoPasso, desenharMaquina, Maquina3D, ajustador */
 
 const $ = (id) => document.getElementById(id);
 const POSICAO = { entrada: 'entrada', saida: 'saída' };
@@ -204,11 +204,11 @@ function listaPosAjuste(eqs, limites) {
 }
 
 function listaAlinhamento(eqs, limites, comLink) {
-  return h('div', {}, h('p', { class: 'legenda' }, LADOS), tabela(
+  return h('div', {}, h('p', { class: 'legenda' }, `${comLink ? 'A tabela mostra só os rolos de entrada e saída de cada equipamento; os gráficos mostram todos. ' : ''}${LADOS}`), tabela(
     ['Equipamento', 'Entrada, lado esquerdo', 'Entrada, lado direito', 'Saída, lado esquerdo', 'Saída, lado direito'],
     eqs.map((e) => linhaDaLista(e, e.alinhamento.map((p) =>
-      h('td', { class: p.fora ? 'fora' : p.erro === null ? 'sem-leitura' : '' },
-        h('b', {}, desvio(p.erro)), p.fora ? h('small', {}, sentido(p).toLowerCase()) : null)), comLink))));
+      h('td', { class: p.fora ? 'fora' : p.erro === null ? 'sem-leitura' : 'ok' },
+        h('b', {}, p.fora ? `${desvio(p.erro)} mm` : p.erro === null ? semLeitura : '✓ OK'), p.fora ? h('small', {}, sentido(p).toLowerCase()) : null)), comLink))));
 }
 
 function listaTravamento(eqs, limites, comLink) {
@@ -286,11 +286,15 @@ const tela3D = () => h('canvas', { id: 'maq', role: 'img', 'aria-label': 'Máqui
 // Faixa desenhada no gráfico, em mm. É só representação: o cálculo usa os limites do programa.
 const FAIXA_DO_GRAFICO = 0.5;
 
-function graficoGap() {
+function graficos() {
   const cartao = $('grafico-gap');
   if (cartao) desenharGraficoGap(cartao, emTela(), FAIXA_DO_GRAFICO, abrirEquipamento);
+  for (const lado of ['esquerdo', 'direito']) {
+    const passo = $(`grafico-passo-${lado}`);
+    if (passo) desenharGraficoPasso(passo, estado.dados.equipamentos, lado, estado.dados.limites.toleranciaAlinhamento, abrirEquipamento);
+  }
 }
-window.addEventListener('resize', graficoGap);
+window.addEventListener('resize', graficos);
 
 function painel() {
   const { dados, aba } = estado;
@@ -310,11 +314,12 @@ function painel() {
   $('tela').replaceChildren(
     h('section', { class: 'cartao maquina' }, botoes?.barra ?? null, simulado ? h('p', { class: 'simulado' }, 'Simulação do pós-ajuste') : null, legenda ?? null, comeco, com3D ? tela3D() : svg),
     ...(eqs && aba === 'gap' ? [h('section', { class: 'cartao', id: 'grafico-gap' })] : []),
+    ...(eqs && aba === 'alinhamento' ? ['esquerdo', 'direito'].map((lado) => h('section', { class: 'cartao', id: `grafico-passo-${lado}` })) : []),
     ...(eqs ? [h('section', { class: 'cartao', id: 'lista' },
       h('h2', {}, simulado ? 'Gap depois do ajuste (simulado)' : `${VERIFICACOES[aba].nome}: ${VERIFICACOES[aba].resumo(eqs)}`),
       simulado ? listaPosAjuste(eqs, dados.limites) : VERIFICACOES[aba].lista(eqs, dados.limites, true))] : []),
   );
-  graficoGap();
+  graficos();
   if (com3D) return Maquina3D.mostrar(dadosDaMaquina(), { aoAbrir: (id) => eqs && abrirEquipamento(id), aoPausar: botoes.rotular });
   svg.setAttribute('viewBox', '0 0 1200 400');
   return desenharMaquina(svg, dadosDaMaquina().map((d, i) => ({

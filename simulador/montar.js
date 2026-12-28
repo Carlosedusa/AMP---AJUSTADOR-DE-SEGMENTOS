@@ -15,7 +15,7 @@ const trocar = (texto, de, para) => {
 
 fs.rmSync(saida, { recursive: true, force: true });
 fs.mkdirSync(path.join(saida, 'fonts'), { recursive: true });
-for (const f of ['three.js', 'maquina3d.js', 'maquina-svg.js', 'grafico-gap.js', 'app.js', 'estilo.css', 'logo.png', 'fonts/exo2-700.woff2']) {
+for (const f of ['three.js', 'maquina3d.js', 'maquina-svg.js', 'grafico.js', 'app.js', 'estilo.css', 'logo.png', 'fonts/exo2-700.woff2']) {
   fs.copyFileSync(path.join(raiz, 'src', 'ui', f), path.join(saida, f));
 }
 fs.copyFileSync(path.join(raiz, 'test', 'dados', 'medicao-ficticia.CSV'), path.join(saida, 'exemplo.csv'));
