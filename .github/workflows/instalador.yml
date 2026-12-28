@@ -1,0 +1,61 @@
+name: Instalador Windows
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write # cria o rascunho da versão com o instalador
+jobs:
+  instalador:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run instalador
+      - run: npm run instalador:windows7
+      - name: Instalar e testar cada versão
+        shell: pwsh
+        run: |
+          $versao = node -p "require('./package.json').version"
+          # O segundo instalador substitui o programa do primeiro. O servidor é Windows atual: não confirma o Windows 7.
+          foreach ($alvo in @(@{ sufixo = ''; saida = 'dist'; maquina = 0x8664; windows = 10 }, @{ sufixo = '-Windows7'; saida = 'dist/windows7'; maquina = 0x14c; windows = 6 })) {
+            $setup = "dist/Instalador-Ajustador-de-Segmentos-$versao$($alvo.sufixo).exe"
+            Start-Process (Resolve-Path $setup) -ArgumentList '/S', '/currentuser' -Wait
+            $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Ajustador de Segmentos.exe' | Select-Object -First 1
+            if (-not $exe) { throw "$setup não instalou o programa." }
+            # Cabeçalho do executável: processador e versão mínima do Windows.
+            $bytes = [IO.File]::ReadAllBytes($exe.FullName)
+            $pe = [BitConverter]::ToInt32($bytes, 60)
+            $maquina = [BitConverter]::ToUInt16($bytes, $pe + 4)
+            $windows = [BitConverter]::ToUInt16($bytes, $pe + 72)
+            if ($maquina -ne $alvo.maquina -or $windows -gt $alvo.windows) { throw "$setup instalou um programa para outro Windows." }
+            New-Item -ItemType Directory -Force $alvo.saida | Out-Null
+            node test/instalado.js $exe.FullName $alvo.saida
+            if ($LASTEXITCODE -ne 0) { throw "O teste de $setup falhou." }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador-windows
+          path: |
+            dist/Instalador-*.exe
+            dist/tela.png
+            dist/segmento.png
+            dist/relatorio.pdf
+            dist/windows7/
+      - name: Guardar o instalador no rascunho da versão
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          rascunho=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || echo ausente)
+          case "$rascunho" in
+            ausente) gh release create "$tag" dist/Instalador-*.exe --draft --target "$GITHUB_SHA" --title "Ajustador de Segmentos $tag" --notes "Instalador para Windows, testado pelo workflow." ;;
+            true) gh release upload "$tag" dist/Instalador-*.exe --clobber ;;
+            *) echo "A versão $tag já foi publicada. Aumente a versão no package.json para gerar outra." ;;
+          esac

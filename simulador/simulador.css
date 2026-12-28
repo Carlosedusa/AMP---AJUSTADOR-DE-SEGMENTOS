@@ -1,0 +1,10 @@
+/* Só do simulador: faixa de identificação e prévia do relatório. O programa tem janela mínima de 1080 px. */
+body { min-width: 1080px; }
+#simulador { display: flex; align-items: center; gap: 14px; padding: 6px 20px; background: #dfeefb; color: #0b1424; font-size: 14px; }
+#simulador b { white-space: nowrap; }
+#simulador button { margin-left: auto; font: inherit; font-weight: 600; color: #0b1424; background: #fff; border: 1px solid #7f9cba; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.so-previa { display: none; }
+.previa .so-previa { display: block; }
+.previa .so-tela { display: none; }
+.previa #relatorio { max-width: 1040px; margin: 0 auto; padding: 24px 0; }
+.previa #relatorio section + section { margin-top: 32px; }

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:">
+<title>Ajustador de Segmentos</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <img class="logo" src="logo.png" alt="ArcelorMittal">
+    <h1>Ajustador de Segmentos <span>Lingotamento Contínuo</span></h1>
+    <nav id="abas" aria-label="Verificações" hidden></nav>
+  </header>
+  <main>
+    <div class="barra">
+      <button id="btn-abrir" class="btn primario">Carregar planilha</button>
+      <button id="btn-pdf" class="btn" disabled>Salvar relatório</button>
+      <button id="btn-limites" class="btn">Limites</button>
+      <button id="btn-pos" class="btn" aria-pressed="false" hidden>Simular pós-ajuste</button>
+      <p id="medicao"></p>
+    </div>
+    <p id="aviso" role="status" hidden></p>
+    <div id="tela"></div>
+  </main>
+</div>
+<div id="dica"></div>
+<div id="relatorio"></div>
+<dialog id="dlg-limites">
+  <form method="dialog">
+    <h2>Limites</h2>
+    <label>Tolerância do gap <span><input name="toleranciaGap" inputmode="decimal" required> mm (±)</span></label>
+    <label>Diferença entre cilindros <span><input name="diferencaMaxima" inputmode="decimal" required> mm</span></label>
+    <label>Tolerância do alinhamento <span><input name="toleranciaAlinhamento" inputmode="decimal" required> mm (±)</span></label>
+    <label>Travamento de rolo acima de <span><input name="limiteTravamento" inputmode="decimal" required> %</span></label>
+    <p id="erro-limites" role="alert"></p>
+    <div class="acoes">
+      <button type="button" id="limites-padrao" class="btn">Usar valores padrão</button>
+      <button type="button" id="limites-cancelar" class="btn">Cancelar</button>
+      <button type="submit" class="btn primario">Salvar limites</button>
+    </div>
+  </form>
+</dialog>
+<script src="three.js"></script>
+<script src="maquina3d.js"></script>
+<script src="maquina-svg.js"></script>
+<script src="grafico.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
