@@ -81,7 +81,7 @@ function desenharGraficoTravamento(cartao, equipamentos, limite, aoAbrir) {
 
 /**
  * linhas: [{ cor, nome, nomeNoRolo?, tracejada? }]; pontos: [{ rolo, equipamento, erros, antes? }], com um erro por linha.
- * soBolas: sem linhas; as bolas do mesmo rolo ficam lado a lado, para uma não cobrir a outra.
+ * soBolas: sem linhas; se duas bolas do mesmo rolo coincidem, a de trás fica maior, para continuar visível.
  * porcento: escala de 0 a 100 %, com limite só acima; senão, erro em mm com escala simétrica.
  */
 function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, eixoRolos = 'Número do rolo', tolerancia, altura: A, escalaMinima = 0, marcarFora = false, porcento = false, soBolas = false, linhas, pontos }, aoAbrir) {
@@ -118,7 +118,6 @@ function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, ei
   const m = { e: 58, d: 48, t: 26, b: 46 };
   const largura = (L - m.e - m.d) / pontos.length;
   const x = (i) => m.e + (i + 0.5) * largura;
-  const xBola = (i, n) => x(i) + (soBolas ? (n - (linhas.length - 1) / 2) * 13 : 0);
   const y = (v) => m.t + ((topo - v) / (topo - base)) * (A - m.t - m.b);
   const svg = s('svg', {
     viewBox: `0 0 ${L} ${A}`, width: L, height: A, tabindex: 0, role: 'img',
@@ -180,9 +179,12 @@ function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, ei
     const caminho = (valores) => valores.map((v, i) => (v === null ? '' : `${i && valores[i - 1] !== null ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`)).join('');
     const valores = pontos.map((p) => p.erros[n]);
     if (soBolas) {
-      const bolas = (lista, atributos) => lista.forEach((v, i) => { if (v !== null) g.append(s('circle', { cx: xBola(i, n), cy: y(v), ...atributos })); });
-      if (simulado) bolas(pontos.map((p) => p.antes[n]), { r: 5, class: 'antes' });
-      bolas(valores, { r: 6 });
+      if (simulado) pontos.forEach((p, i) => { if (p.antes[n] !== null) g.append(s('circle', { cx: x(i), cy: y(p.antes[n]), r: 5, class: 'antes' })); });
+      valores.forEach((v, i) => {
+        if (v === null) return;
+        const coberta = pontos[i].erros.slice(n + 1).some((w) => w !== null && Math.abs(y(w) - y(v)) < 4);
+        g.append(s('circle', { cx: x(i), cy: y(v), r: coberta ? 9 : 6, class: 'bola' }));
+      });
       return g;
     }
     if (simulado) g.append(s('path', { class: 'antes', d: caminho(pontos.map((p) => p.antes[n])) }));
