@@ -105,7 +105,7 @@ const emTela = () => (!estado.pos || !estado.dados?.equipamentos ? estado.dados?
 
 const correcao = (c) => (c.ajuste ? `Antes ${desvio(c.antes, 2)} mm, correção de ${desvio(c.ajuste, 2)} mm` : c.ajuste === null ? 'Verificar em campo' : 'Sem ajuste');
 
-const sentido = (p) => (p.erro === null ? 'Valor ausente na medição' : !p.fora ? 'Dentro da tolerância' : p.erro > 0 ? 'Rolo baixo' : 'Rolo alto');
+const notaAlinhamento = (p, limites) => (p.erro === null ? 'Valor ausente na medição' : p.fora ? `Fora de ±${fmt(limites.toleranciaAlinhamento, 2)} mm` : 'Dentro da tolerância');
 
 // ---------- tela do equipamento ----------
 const quadro = (classe, rotulo, valor, ...notas) =>
@@ -123,12 +123,12 @@ function cartaoGap(e, limites) {
     estado.pos ? h('p', { class: 'nota' }, NOTA_SIMULACAO) : null);
 }
 
-function cartaoAlinhamento(e) {
+function cartaoAlinhamento(e, limites) {
   return h('section', { class: 'cartao' },
     h('h2', {}, 'Alinhamento'),
     h('div', { class: 'quadros' }, e.alinhamento.map((p) =>
       quadro(p.fora ? 'fora' : p.erro === null ? 'sem-leitura' : 'ok', `${p.posicao === 'entrada' ? 'Entrada' : 'Saída'}, lado ${p.lado}, rolo ${p.rolo}`,
-        p.erro === null ? semLeitura : `${desvio(p.erro)} mm`, sentido(p)))),
+        p.erro === null ? semLeitura : `${desvio(p.erro)} mm`, notaAlinhamento(p, limites)))),
     // O erro de passo depende dos dois rolos vizinhos, e as pontas da máquina só têm um.
     e.alinhamento.some((p) => p.erro === null)
       ? h('p', { class: 'nota' }, 'O erro de passo compara o rolo com os dois vizinhos. O primeiro e o último rolo da máquina não têm esse valor na medição.')
@@ -364,7 +364,7 @@ function telaDoEquipamento() {
       h('span', { class: 'nota' }, `Rolos ${e.entrada} a ${e.saida}. ${LADOS}`)),
     cartaoGap(e, limites),
     ...(com3D ? [h('section', { class: 'cartao maquina' }, h('h2', {}, `Modelo 3D, ${e.nome}`), botoes.barra, tela3D())] : []),
-    cartaoAlinhamento(e),
+    cartaoAlinhamento(e, limites),
     cartaoTravamento(e, limites),
   );
   if (com3D) Maquina3D.mostrar(dadosDaMaquina(), { unico: e.id, aoPausar: botoes.rotular });
@@ -423,7 +423,7 @@ function montarRelatorio() {
     h('div', { class: 'topo' }, h('img', { src: 'logo.png', alt: 'ArcelorMittal' }), h('h1', {}, 'Ajuste de segmentos')),
     h('p', {}, descricaoDaMedicao(), cabecalho.comentarios ? `. Comentário: ${cabecalho.comentarios}` : ''),
     secao('gap', `Tolerância de ±${fmt(limites.toleranciaGap, 2)} mm e diferença máxima de ${fmt(limites.diferencaMaxima, 2)} mm entre os quatro cilindros do mesmo equipamento. Cilindros 1 e 3, lado esquerdo, usam o sensor 2; cilindros 2 e 4, lado direito, usam o sensor 5.`),
-    secao('alinhamento', `Erro de passo em mm, com tolerância de ±${fmt(limites.toleranciaAlinhamento, 2)} mm. Valor positivo indica rolo baixo; negativo, rolo alto.`),
+    secao('alinhamento', `Erro de passo em mm, com tolerância de ±${fmt(limites.toleranciaAlinhamento, 2)} mm.`),
     secao('travamento', `Verificar em campo os rolos acima de ${fmt(limites.limiteTravamento, 0)}%.`),
   );
 }

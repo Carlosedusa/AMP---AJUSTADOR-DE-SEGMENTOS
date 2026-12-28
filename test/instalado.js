@@ -36,6 +36,7 @@ const { _electron } = require('playwright-core');
   await segmento9.locator('.nome').click();
   assert.deepEqual(await janela.locator('.quadros').first().locator('b').allTextContents(), ['✓ OK', '−0,56 mm', '+0,41 mm', '−0,52 mm']);
   await janela.screenshot({ path: path.resolve(saida, 'segmento.png') });
+  assert.doesNotMatch(await janela.locator('body').textContent(), /rolo (baixo|alto)/i);
   await janela.getByText('Voltar ao painel').click();
   await segmento9.waitFor();
   // Simulação do pós-ajuste: liga, mostra o valor previsto e desliga.
