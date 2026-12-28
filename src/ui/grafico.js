@@ -2,14 +2,16 @@
 // Gráficos de erro (mm) ao longo dos rolos, no formato do software do SCM.
 const CORES_LADO = { direito: '#3987e5', esquerdo: '#d95926' };
 
-// Erro de gap na linha dos cilindros, com uma linha para cada lado.
+// Erro de gap na linha dos cilindros, só nos rolos de entrada e de saída: uma bola para cada cilindro.
 function desenharGraficoGap(cartao, equipamentos, tolerancia, aoAbrir) {
-  // Na simulação do pós-ajuste, a medição original aparece tracejada para comparação.
+  // Na simulação do pós-ajuste, a medição original aparece em bolas vazadas para comparação.
   const simulado = equipamentos[0].errosGap[0].leituras[0].antes !== undefined;
   const nomeDaLinha = (cilindros) => `${cilindros.length > 1 ? 'Cilindros' : 'Cilindro'} ${cilindros.map((c) => c.cilindro).join(' e ')}, lado ${cilindros[0].lado}`;
   desenharGrafico(cartao, equipamentos, {
-    titulo: `Erro de gap por rolo${simulado ? ' depois do ajuste (simulado)' : ''}, na linha dos cilindros`,
+    titulo: `Erro de gap na entrada e na saída${simulado ? ' depois do ajuste (simulado)' : ''}, na linha dos cilindros`,
     eixo: 'Erro de gap (mm)',
+    eixoRolos: 'Rolo de entrada e rolo de saída de cada equipamento',
+    soBolas: true,
     tolerancia,
     altura: 380,
     linhas: equipamentos[0].errosGap[0].leituras.map(({ sensor }) => {
@@ -17,14 +19,10 @@ function desenharGraficoGap(cartao, equipamentos, tolerancia, aoAbrir) {
       return {
         cor: CORES_LADO[cilindros[0].lado],
         nome: nomeDaLinha(cilindros),
-        // No rolo de entrada ou de saída, cita só o cilindro que fica nele.
-        nomeNoRolo: (p) => {
-          const noRolo = p.equipamento.gap.cilindros.filter((c) => c.sensor === sensor && c.rolo === p.rolo);
-          return nomeDaLinha(noRolo.length ? noRolo : cilindros);
-        },
+        nomeNoRolo: (p) => nomeDaLinha(p.equipamento.gap.cilindros.filter((c) => c.sensor === sensor && c.rolo === p.rolo)),
       };
     }),
-    pontos: equipamentos.flatMap((e) => e.errosGap.map((p) => ({
+    pontos: equipamentos.flatMap((e) => e.errosGap.filter((p) => p.rolo === e.entrada || p.rolo === e.saida).map((p) => ({
       rolo: p.rolo,
       equipamento: e,
       erros: p.leituras.map((l) => l.erro),
@@ -83,9 +81,10 @@ function desenharGraficoTravamento(cartao, equipamentos, limite, aoAbrir) {
 
 /**
  * linhas: [{ cor, nome, nomeNoRolo?, tracejada? }]; pontos: [{ rolo, equipamento, erros, antes? }], com um erro por linha.
+ * soBolas: sem linhas; as bolas do mesmo rolo ficam lado a lado, para uma não cobrir a outra.
  * porcento: escala de 0 a 100 %, com limite só acima; senão, erro em mm com escala simétrica.
  */
-function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, tolerancia, altura: A, escalaMinima = 0, marcarFora = false, porcento = false, linhas, pontos }, aoAbrir) {
+function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, eixoRolos = 'Número do rolo', tolerancia, altura: A, escalaMinima = 0, marcarFora = false, porcento = false, soBolas = false, linhas, pontos }, aoAbrir) {
   const simulado = Boolean(pontos[0].antes);
   const NS_SVG = 'http://www.w3.org/2000/svg';
   const s = (nome, atributos, texto) => {
@@ -119,6 +118,7 @@ function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, to
   const m = { e: 58, d: 48, t: 26, b: 46 };
   const largura = (L - m.e - m.d) / pontos.length;
   const x = (i) => m.e + (i + 0.5) * largura;
+  const xBola = (i, n) => x(i) + (soBolas ? (n - (linhas.length - 1) / 2) * 13 : 0);
   const y = (v) => m.t + ((topo - v) / (topo - base)) * (A - m.t - m.b);
   const svg = s('svg', {
     viewBox: `0 0 ${L} ${A}`, width: L, height: A, tabindex: 0, role: 'img',
@@ -128,7 +128,7 @@ function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, to
   // Faixas do Bender e dos segmentos
   let inicio = 0;
   equipamentos.forEach((e, k) => {
-    const n = e.saida - e.entrada + 1;
+    const n = pontos.filter((p) => p.equipamento === e).length;
     if (k % 2 === 0) svg.append(s('rect', { class: 'faixa', x: m.e + inicio * largura, y: m.t, width: n * largura, height: A - m.t - m.b }));
     svg.append(s('text', { class: 'faixa-nome', x: m.e + (inicio + n / 2) * largura, y: m.t - 9 }, k ? `S${k}` : 'Bender'));
     inicio += n;
@@ -144,15 +144,16 @@ function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, to
   const meio = (m.t + A - m.b) / 2;
   svg.append(
     s('text', { class: 'eixo', transform: `translate(14 ${meio}) rotate(-90)` }, eixo),
-    s('text', { class: 'eixo', x: (m.e + L - m.d) / 2, y: A - 5 }, 'Número do rolo'));
+    s('text', { class: 'eixo', x: (m.e + L - m.d) / 2, y: A - 5 }, eixoRolos));
   const salto = largura >= 9 ? 1 : 2;
   pontos.forEach((p, i) => {
-    if (i % salto === 0) svg.append(s('text', { class: 'rolo', transform: `translate(${x(i) + 3.5} ${A - m.b + 6}) rotate(-90)` }, p.rolo));
+    if (soBolas) svg.append(s('text', { x: x(i), y: A - m.b + 17 }, p.rolo));
+    else if (i % salto === 0) svg.append(s('text', { class: 'rolo', transform: `translate(${x(i) + 3.5} ${A - m.b + 6}) rotate(-90)` }, p.rolo));
   });
 
   // Área entre as linhas; rolo sem nenhuma leitura interrompe a área.
   const extremos = pontos.map((p) => p.erros.filter((v) => v !== null)).map((v) => (v.length ? [Math.min(...v), Math.max(...v)] : null));
-  for (let i = 0; linhas.length === 2 && i < extremos.length; i++) {
+  for (let i = 0; linhas.length === 2 && !soBolas && i < extremos.length; i++) {
     if (!extremos[i]) continue;
     let f = i;
     while (extremos[f + 1]) f++;
@@ -178,6 +179,12 @@ function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, to
     g.style.setProperty('--cor', cor);
     const caminho = (valores) => valores.map((v, i) => (v === null ? '' : `${i && valores[i - 1] !== null ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`)).join('');
     const valores = pontos.map((p) => p.erros[n]);
+    if (soBolas) {
+      const bolas = (lista, atributos) => lista.forEach((v, i) => { if (v !== null) g.append(s('circle', { cx: xBola(i, n), cy: y(v), ...atributos })); });
+      if (simulado) bolas(pontos.map((p) => p.antes[n]), { r: 5, class: 'antes' });
+      bolas(valores, { r: 6 });
+      return g;
+    }
     if (simulado) g.append(s('path', { class: 'antes', d: caminho(pontos.map((p) => p.antes[n])) }));
     g.append(s('path', { d: caminho(valores) }));
     valores.forEach((v, i) => { if (v !== null) g.append(s('circle', { cx: x(i), cy: y(v), ...(marcarFora && fora(v) ? { r: 4, class: 'fora' } : { r: 2.4 }) })); });
@@ -185,7 +192,8 @@ function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, to
   });
   svg.append(...grupos);
 
-  // Legenda: passar o ponteiro ou o foco em um nome destaca a linha dele.
+  // Legenda: passar o ponteiro ou o foco em um nome destaca a linha ou as bolas dele.
+  legenda.classList.toggle('bolas', soBolas);
   linhas.forEach(({ cor, nome }, n) => {
     const b = d('button', '', nome);
     b.style.setProperty('--cor', cor);
@@ -196,7 +204,7 @@ function desenharGrafico(cartao, equipamentos, { titulo: nomeDoGrafico, eixo, to
     b.addEventListener('blur', () => destacar(false));
     legenda.append(b);
   });
-  if (simulado) legenda.append(d('span', 'marca-antes', 'Tracejado: medição, antes do ajuste'));
+  if (simulado) legenda.append(d('span', 'marca-antes', `${soBolas ? 'Bola vazada' : 'Tracejado'}: medição, antes do ajuste`));
   legenda.append(d('span', 'marca-limite', porcento ? `Limite de ${num(tolerancia, 0)}%` : `Tolerância de ±${num(tolerancia, 2)} mm`));
 
   // Leitura do rolo sob o ponteiro

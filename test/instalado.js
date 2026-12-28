@@ -37,6 +37,10 @@ const { _electron } = require('playwright-core');
   await janela.screenshot({ path: path.resolve(saida, 'tela.png') });
   // Gráfico na linha dos cilindros, só na tela Gap.
   assert.equal(await janela.locator('#grafico-gap .sensor').count(), 2);
+  // Só bolas, sem linhas: até uma para cada um dos 68 cilindros.
+  assert.equal(await janela.locator('#grafico-gap .sensor path').count(), 0);
+  const bolas = await janela.locator('#grafico-gap .sensor circle').count();
+  assert.ok(bolas > 60 && bolas <= 68, `bolas: ${bolas}`);
   assert.deepEqual(await janela.locator('#grafico-gap .limite-valor').allTextContents(), ['+0,50', '−0,50']);
   await janela.locator('#grafico-gap svg').focus();
   await janela.keyboard.press('ArrowRight');
