@@ -444,7 +444,7 @@ document.addEventListener('drop', async (e) => {
   e.preventDefault();
   const arquivo = e.dataTransfer.files[0];
   if (!arquivo) return;
-  const r = await ajustador.abrirSolto(arquivo);
+  const r = await ajustador.abrirSolto(arquivo.path ?? arquivo);
   if (!r.erro) { estado.equipamento = null; estado.pos = false; }
   receber(r);
 });

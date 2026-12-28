@@ -14,11 +14,20 @@ const { _electron } = require('playwright-core');
   const erros = [];
   janela.on('pageerror', (e) => erros.push(e.message));
   // Os diálogos do Windows não são automatizáveis; responde por eles.
-  await app.evaluate(({ dialog }, [origem, destino]) => {
+  // process.mainModule: no Electron 22 (Windows 7), o Playwright não entrega o módulo electron.
+  await app.evaluate((_electron, [origem, destino]) => {
+    const { dialog } = process.mainModule.require('electron');
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [origem] });
     dialog.showSaveDialog = async () => ({ canceled: false, filePath: destino });
   }, [csv, pdf]);
   assert.equal(await janela.textContent('#btn-abrir'), 'Carregar planilha');
+  // Arquivo solto na janela.
+  const cdp = await janela.context().newCDPSession(janela);
+  for (const type of ['dragEnter', 'dragOver', 'drop']) {
+    await cdp.send('Input.dispatchDragEvent', { type, x: 400, y: 300, data: { items: [], files: [csv], dragOperationsMask: 1 } });
+  }
+  await janela.locator('#lista tbody tr').first().waitFor();
+  await janela.reload();
   await janela.click('#btn-abrir');
   const segmento9 = janela.locator('#lista tbody tr').filter({ hasText: 'Segmento 9' });
   await segmento9.waitFor();
@@ -59,6 +68,7 @@ const { _electron } = require('playwright-core');
   await janela.locator('#aviso').getByText('Relatório salvo').waitFor();
   assert.ok(fs.statSync(pdf).size > 10000);
   assert.deepEqual(erros, []);
-  await app.close();
+  // Fechar a janela encerra o programa. app.close() do Playwright não funciona com o Electron 22.
+  await Promise.all([app.waitForEvent('close'), janela.close()]);
   console.log('Programa instalado: abertura da medição, cálculo e relatório conferidos.');
 })().catch((e) => { console.error(e); process.exit(1); });

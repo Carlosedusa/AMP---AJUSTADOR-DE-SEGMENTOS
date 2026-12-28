@@ -17,14 +17,27 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run instalador
-      - name: Instalar e testar o programa instalado
+      - run: npm run instalador:windows7
+      - name: Instalar e testar cada versão
         shell: pwsh
         run: |
-          $setup = Get-ChildItem dist/Instalador-*.exe | Select-Object -First 1
-          Start-Process $setup.FullName -ArgumentList '/S', '/currentuser' -Wait
-          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Ajustador de Segmentos.exe' | Select-Object -First 1
-          if (-not $exe) { throw 'O programa não foi instalado.' }
-          node test/instalado.js $exe.FullName dist
+          $versao = node -p "require('./package.json').version"
+          # O segundo instalador substitui o programa do primeiro. O servidor é Windows atual: não confirma o Windows 7.
+          foreach ($alvo in @(@{ sufixo = ''; saida = 'dist'; maquina = 0x8664; windows = 10 }, @{ sufixo = '-Windows7'; saida = 'dist/windows7'; maquina = 0x14c; windows = 6 })) {
+            $setup = "dist/Instalador-Ajustador-de-Segmentos-$versao$($alvo.sufixo).exe"
+            Start-Process (Resolve-Path $setup) -ArgumentList '/S', '/currentuser' -Wait
+            $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Ajustador de Segmentos.exe' | Select-Object -First 1
+            if (-not $exe) { throw "$setup não instalou o programa." }
+            # Cabeçalho do executável: processador e versão mínima do Windows.
+            $bytes = [IO.File]::ReadAllBytes($exe.FullName)
+            $pe = [BitConverter]::ToInt32($bytes, 60)
+            $maquina = [BitConverter]::ToUInt16($bytes, $pe + 4)
+            $windows = [BitConverter]::ToUInt16($bytes, $pe + 72)
+            if ($maquina -ne $alvo.maquina -or $windows -gt $alvo.windows) { throw "$setup instalou um programa para outro Windows." }
+            New-Item -ItemType Directory -Force $alvo.saida | Out-Null
+            node test/instalado.js $exe.FullName $alvo.saida
+            if ($LASTEXITCODE -ne 0) { throw "O teste de $setup falhou." }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: instalador-windows
@@ -33,6 +46,7 @@ jobs:
             dist/tela.png
             dist/segmento.png
             dist/relatorio.pdf
+            dist/windows7/
       - name: Guardar o instalador no rascunho da versão
         shell: bash
         env:

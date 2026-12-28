@@ -10,7 +10,8 @@
     "start": "electron .",
     "simulador": "node simulador/montar.js",
     "test": "node --test test/*.test.js",
-    "instalador": "electron-builder --win nsis --x64 --publish never"
+    "instalador": "electron-builder --win nsis --x64 --publish never",
+    "instalador:windows7": "electron-builder --win nsis --ia32 --config build/windows7.js --publish never"
   },
   "build": {
     "appId": "br.eng.cruz.ajustadordesegmentos",

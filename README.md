@@ -47,11 +47,14 @@ npm ci
 npm start            # abre o programa
 npm test             # testes de cálculo
 npm run simulador    # monta em dist/simulador a página web com as mesmas telas e cálculos
-npm run instalador   # gera dist/Instalador-Ajustador-de-Segmentos-<versão>.exe
+npm run instalador   # gera dist/Instalador-Ajustador-de-Segmentos-<versão>.exe (Windows 10 ou 11, 64 bits)
+npm run instalador:windows7   # gera o instalador para Windows 7, de 32 ou 64 bits
 ```
 
 `test/dados/medicao-ficticia.CSV` contém valores inventados. O repositório é público: não envie medições reais para ele.
 
-O GitHub Actions gera o instalador no Windows a cada envio, instala, testa o programa instalado e guarda o instalador em um rascunho da versão, na página Releases.
+A versão para Windows 7 tem as mesmas telas e cálculos, mas usa o Electron 22, sem correções de segurança desde 2023. Use-a só em computadores com Windows 7. Sem placa de vídeo compatível com 3D, ela usa o desenho simples.
+
+O GitHub Actions gera os dois instaladores no Windows a cada envio, instala, testa o programa instalado e guarda os instaladores em um rascunho da versão, na página Releases.
 
 Componentes de terceiros incluídos: three.js (MIT, em `src/ui/three.js`) e a fonte Exo 2 (c) The Exo 2 Project Authors (SIL Open Font License 1.1).

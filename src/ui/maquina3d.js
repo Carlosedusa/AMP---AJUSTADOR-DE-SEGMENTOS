@@ -207,7 +207,8 @@ function textura(w,h,pinta){const c=document.createElement("canvas");c.width=w;c
 function motor(){
   if(tres!==null)return tres;
   try{
-    const r=new THREE.WebGLRenderer({antialias:true,alpha:true});
+    // Versão para Windows 7 (Electron 22): sem placa de vídeo compatível, o 3D calculado pelo processador trava a tela; usa o desenho simples.
+    const r=new THREE.WebGLRenderer({antialias:true,alpha:true,failIfMajorPerformanceCaveat:/Electron\/22\./.test(navigator.userAgent)});
     r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.shadowMap.autoUpdate=false;
     const std=(color,metalness,roughness,extra)=>new THREE.MeshStandardMaterial({color,metalness,roughness,...extra});
     const env=new THREE.PMREMGenerator(r).fromScene(new THREE.RoomEnvironment(),.04).texture;
